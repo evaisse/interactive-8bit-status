@@ -1,20 +1,11 @@
 {
-  "name": "interactive-8bit-status",
-  "version": "0.1.0",
-  "description": "8-bit pixel spinner web component",
-  "type": "module",
-  "main": "./main.js",
-  "exports": "./main.js",
-  "files": [
-    "main.js",
-    "README.md"
+  "name": "interactive-8bit-status-monorepo",
+  "private": true,
+  "workspaces": [
+    "packages/*"
   ],
-  "keywords": [
-    "web-component",
-    "spinner",
-    "pixel",
-    "8-bit",
-    "loader"
-  ],
-  "license": "UNLICENSED"
+  "scripts": {
+    "dev": "npm run dev --workspace=@interactive-8bit/web",
+    "test": "npm test --workspaces"
+  }
 }

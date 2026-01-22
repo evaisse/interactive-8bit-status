@@ -1,0 +1,10 @@
+{
+    "name": "@interactive-8bit/core",
+    "version": "1.0.0",
+    "description": "Logic engine for 8-bit pixel spinner",
+    "main": "src/index.js",
+    "type": "module",
+    "exports": {
+        ".": "./src/index.js"
+    }
+}

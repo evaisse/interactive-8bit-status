@@ -1,0 +1,17 @@
+{
+    "name": "@interactive-8bit/react-native",
+    "version": "1.0.0",
+    "description": "React Native component for pixel spinner",
+    "main": "src/index.jsx",
+    "type": "module",
+    "peerDependencies": {
+        "react": ">=16.8.0",
+        "react-native": ">=0.60.0"
+    },
+    "dependencies": {
+        "@interactive-8bit/core": "*"
+    },
+    "scripts": {
+        "test": "echo 'Run tests in root'"
+    }
+}

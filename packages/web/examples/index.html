@@ -68,6 +68,23 @@
           </div>
         </div>
       </section>
+
+      <section class="editor">
+        <div class="editor-header">
+           <h2>Pattern Editor</h2>
+           <p>Draw your own pattern and click "Run" to see it in action.</p>
+        </div>
+        <div class="editor-stage">
+            <div class="editor-grid" id="editor-grid">
+               <!-- 16x16 cells will be generated here -->
+            </div>
+            <div class="editor-controls">
+                <button type="button" id="editor-clear">Clear</button>
+                <button type="button" id="editor-invert">Invert</button>
+                <button type="button" id="editor-run" class="primary">Run Pattern</button>
+            </div>
+        </div>
+      </section>
     </main>
     <script type="module" src="demo.js"></script>
   </body>

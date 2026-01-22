@@ -1,0 +1,24 @@
+{
+    "name": "@interactive-8bit/react",
+    "version": "1.0.0",
+    "description": "React component for pixel spinner",
+    "main": "src/index.js",
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build"
+    },
+    "peerDependencies": {
+        "react": ">=16.8.0",
+        "react-dom": ">=16.8.0"
+    },
+    "dependencies": {
+        "@interactive-8bit/core": "*"
+    },
+    "devDependencies": {
+        "@vitejs/plugin-react": "^5.1.2",
+        "react": "^19.2.3",
+        "react-dom": "^19.2.3",
+        "vite": "^5.4.21"
+    }
+}
