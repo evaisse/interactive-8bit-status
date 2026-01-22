@@ -22,7 +22,7 @@ function shapeLabel(shapeName) {
 
 class PixelSpinner extends HTMLElement {
   static get observedAttributes() {
-    return ["shape", "aria-label", "speed", "pixel-color", "background-color"];
+    return ["shape", "aria-label", "speed", "pixel-color", "background-color", "no-fade"];
   }
 
   // Helper for adding shapes globally to the engine
@@ -67,21 +67,9 @@ class PixelSpinner extends HTMLElement {
       if (changed || this._engine._tasks.length > 0) { // Keep loop running if tasks exist
         this._syncDom();
       } else if (this._engine._shape === 'loading') {
-        // In loading mode, we want to keep syncing because idle changes happen outside of 'tick' return value
-        // (engine.tick returns true if movement happened).
-        // But idle additions happen via setInterval in engine.
-        // Wait, engine uses internal timer for idle. 
-        // We need to sync whenever engine state changes.
-        // If the engine changes state autonomously (idle), we need to know.
-        // The engine doesn't emit events in my implementation yet except onStateChange callback.
-        // Let's rely on that or polling. Polling is easier for now in rAF.
         this._syncDom();
       }
 
-      // If we have active tasks or are in loading/idle mode, keep loop running.
-      // Or if simply we want 60fps responsiveness.
-      // Ideally we only run if engine says so.
-      // But for now, let's keep running if there are tasks OR if shape is loading (idle).
       if (this._engine._tasks.length > 0 || this._engine._shape === 'loading') {
         this._animationFrameId = requestAnimationFrame(this._runAnimation);
       } else {
@@ -148,6 +136,10 @@ class PixelSpinner extends HTMLElement {
     if (name === "pixel-color" || name === "background-color") {
       this._syncColorsFromAttributes();
     }
+
+    if (name === "no-fade") {
+      this._syncNoFade();
+    }
   }
 
   get speed() {
@@ -186,6 +178,18 @@ class PixelSpinner extends HTMLElement {
     this.setAttribute("background-color", String(value));
   }
 
+  get noFade() {
+    return this.hasAttribute('no-fade');
+  }
+
+  set noFade(value) {
+    if (value) {
+      this.setAttribute('no-fade', '');
+    } else {
+      this.removeAttribute('no-fade');
+    }
+  }
+
   drawShape(shapeName) {
     this._applyShape(shapeName);
   }
@@ -222,6 +226,10 @@ class PixelSpinner extends HTMLElement {
         transition: opacity ${FADE_MS}ms linear;
         will-change: transform, opacity;
       }
+
+      .container.no-fade .pixel {
+          transition: none !important;
+      }
     `;
 
     this._container = document.createElement("div");
@@ -235,6 +243,16 @@ class PixelSpinner extends HTMLElement {
   _syncAppearanceFromAttributes() {
     this._updateSpeedFromAttribute();
     this._syncColorsFromAttributes();
+    this._syncNoFade();
+  }
+
+  _syncNoFade() {
+    if (!this._container) return;
+    if (this.hasAttribute('no-fade')) {
+      this._container.classList.add('no-fade');
+    } else {
+      this._container.classList.remove('no-fade');
+    }
   }
 
   _syncColorsFromAttributes() {
@@ -280,7 +298,10 @@ class PixelSpinner extends HTMLElement {
       return;
     }
 
-    this._engine.setShape(shapeName, this._reduceMotion);
+    this._engine.setShape(shapeName, {
+      reduceMotion: this._reduceMotion,
+      noFade: this.noFade
+    });
     this._syncAriaLabel();
     this._ensureAnimation();
   }
@@ -334,6 +355,26 @@ class PixelSpinner extends HTMLElement {
         domNode.dataset.y = String(p.y);
         domNode.style.setProperty("--x", p.x);
         domNode.style.setProperty("--y", p.y);
+      }
+
+      // Update Color
+      if (p.c !== undefined) {
+        // If p.c is a number, we might map it to a palette later. 
+        // For now, assume it's a color string if provided, or ignore if number/invalid?
+        // User said "code 8bit couleur optionel". 
+        // Let's assume for this specific refactor we just pass it through if it's a string, 
+        // or we don't implement the palette lookup yet since we don't have one.
+        // Let's just store it in a data attribute for now or style if valid.
+        // If I write: style.background = p.c
+        if (typeof p.c === 'string') {
+          if (domNode.style.background !== p.c) {
+            domNode.style.background = p.c;
+          }
+        }
+      } else {
+        if (domNode.style.background) {
+          domNode.style.background = ''; // Revert to CSS class rule (var(--pixel-color))
+        }
       }
     }
 

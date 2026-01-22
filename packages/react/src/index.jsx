@@ -6,6 +6,7 @@ export const PixelSpinner = ({
     speed = 40,
     pixelColor = '#000',
     backgroundColor = '#fff',
+    fade = true, // Control fade effects
     style,
     className,
     'aria-label': ariaLabel,
@@ -14,6 +15,8 @@ export const PixelSpinner = ({
     const containerRef = useRef(null);
     const engineRef = useRef(null);
     const rafRef = useRef(null);
+    // Keep track of fade pref for the sync loop
+    const fadeRef = useRef(fade);
 
     // Cache DOM nodes for pixels to avoid React reconciliation overhead 
     // for high-frequency position updates.
@@ -31,12 +34,24 @@ export const PixelSpinner = ({
         engine.speed = speed;
     }, [speed]);
 
+    // Update ref when prop changes so syncDom sees it
+    useEffect(() => {
+        fadeRef.current = fade;
+        // If fade setting changes, we might want to update existing pixels' transition style immediately
+        if (domPixels.current) {
+            for (const el of domPixels.current.values()) {
+                el.style.transition = fade ? 'opacity 200ms linear' : 'none';
+            }
+        }
+    }, [fade]);
+
     useEffect(() => {
         // Check if shape matches engine status to avoid re-triggering
-        engine.setShape(shape);
+        // Pass noFade option derived from fade prop
+        engine.setShape(shape, { noFade: !fade });
         // Restart loop if needed
         startLoop();
-    }, [shape]);
+    }, [shape, fade]); // Re-run if shape or fade preference changes (to re-apply shape with correct settings)
 
     // Animation Loop
     const startLoop = () => {
@@ -82,7 +97,7 @@ export const PixelSpinner = ({
         };
 
         // Initial sync
-        engine.setShape(shape); // Ensure initial shape
+        engine.setShape(shape, { noFade: !fade }); // Ensure initial shape
         startLoop();
 
         return () => {
@@ -100,6 +115,7 @@ export const PixelSpinner = ({
         const pixels = engine.pixels;
         const engineIds = new Set();
         const pixelMap = domPixels.current;
+        const useFade = fadeRef.current; // access current ref value
 
         // 1. Update/Create
         for (const p of pixels) {
@@ -114,7 +130,8 @@ export const PixelSpinner = ({
                 el.style.width = 'var(--pixel-size, 8px)';
                 el.style.height = 'var(--pixel-size, 8px)';
                 el.style.backgroundColor = 'var(--pixel-color, #000)';
-                el.style.transition = 'opacity 200ms linear';
+                // Initial transition state
+                el.style.transition = useFade ? 'opacity 200ms linear' : 'none';
                 el.style.willChange = 'transform, opacity';
 
                 containerRef.current.appendChild(el);

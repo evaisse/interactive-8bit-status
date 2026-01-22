@@ -46,25 +46,27 @@ function setActiveShape(shape) {
   }
 }
 
-try {
-  await loadComponent();
-  await customElements.whenDefined("pixel-spinner");
+(async () => {
+  try {
+    await loadComponent();
+    await customElements.whenDefined("pixel-spinner");
 
-  const initialShape = primarySpinner?.getAttribute("shape") || "loading";
-  setActiveShape(initialShape);
+    const initialShape = primarySpinner?.getAttribute("shape") || "loading";
+    setActiveShape(initialShape);
 
-  buttons.forEach((button) => {
-    button.addEventListener("click", () => {
-      const shape = button.dataset.shape || "loading";
-      setActiveShape(shape);
+    buttons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const shape = button.dataset.shape || "loading";
+        setActiveShape(shape);
+      });
     });
-  });
-} catch (error) {
-  if (statusLine) {
-    statusLine.textContent = "Failed to load the component.";
+  } catch (error) {
+    if (statusLine) {
+      statusLine.textContent = "Failed to load the component.";
+    }
+    console.error(error);
   }
-  console.error(error);
-}
+})();
 
 /* Editor Module */
 
@@ -125,24 +127,46 @@ function toggleCell(cell, isActive) {
   }
 }
 
-async function applyCustomShape() {
+const chkNoFade = document.getElementById("chk-no-fade");
+
+if (chkNoFade) {
+  chkNoFade.addEventListener('change', (e) => {
+    const noFade = e.target.checked;
+    spinners.forEach(s => {
+      s.noFade = noFade;
+    });
+  });
+}
+
+function generateCoordsFromGrid() {
   const cells = Array.from(editorGrid.querySelectorAll(".cell"));
-  const lines = [];
+  const coords = [];
 
   for (let y = 0; y < 16; y++) {
-    let line = "";
     for (let x = 0; x < 16; x++) {
       const index = y * 16 + x;
-      line += cells[index].classList.contains("active") ? "#" : ".";
+      if (cells[index].classList.contains("active")) {
+        // Future: read color from cell if implemented
+        coords.push({ x, y });
+      }
     }
-    lines.push(line);
   }
+  return coords;
+}
+
+async function applyCustomShape() {
+  const coords = generateCoordsFromGrid();
+
+  // Generate Code Snippet
+  const codeSnippet = JSON.stringify(coords, null, 2);
+  console.log("Generated Pattern Code:", codeSnippet);
 
   try {
     const module = await import("../src/index.js");
     const PixelSpinner = module.PixelSpinner;
 
-    PixelSpinner.addShape("custom", lines);
+    // Use coordinate based API
+    PixelSpinner.addShape("custom", coords);
     setActiveShape("custom");
 
     // Deselect other buttons

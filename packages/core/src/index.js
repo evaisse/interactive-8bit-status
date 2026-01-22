@@ -112,7 +112,7 @@ const SHAPE_PATTERNS = {
     ],
 };
 
-function buildShape(lines) {
+function buildShapeFromAscii(lines) {
     const coords = [];
     for (let y = 0; y < GRID_SIZE; y += 1) {
         const line = lines[y] || "";
@@ -128,7 +128,7 @@ function buildShape(lines) {
 const SHAPES = Object.fromEntries(
     Object.entries(SHAPE_PATTERNS).map(([name, lines]) => [
         name,
-        buildShape(lines),
+        buildShapeFromAscii(lines),
     ])
 );
 
@@ -166,9 +166,23 @@ class PixelSwarmEngine {
     static get SHAPES() { return SHAPES; }
     static get ALIASES() { return SHAPE_ALIASES; }
 
-    static addShape(name, lines) {
+    /**
+     * @param {string} name 
+     * @param {string[] | Array<{x:number, y:number, c?:number}>} source 
+     */
+    static addShape(name, source) {
         const key = String(name).trim().toLowerCase();
-        SHAPES[key] = buildShape(lines);
+        let coords;
+
+        if (Array.isArray(source) && typeof source[0] === 'string') {
+            coords = buildShapeFromAscii(source);
+        } else {
+            // Assume coordinate list
+            // Ensure we clone and keep only safe props
+            coords = source.map(p => ({ x: Number(p.x), y: Number(p.y), c: p.c }));
+        }
+
+        SHAPES[key] = coords;
         SHAPE_ALIASES[key] = key;
     }
 
@@ -231,8 +245,19 @@ class PixelSwarmEngine {
         return changed;
     }
 
-    setShape(shapeName, reduceMotion = false) {
+    setShape(shapeName, options = {}) {
         const name = PixelSwarmEngine.normalizeShapeName(shapeName);
+
+        // Handle backward compatibility: if options is boolean, treat as reduceMotion
+        let reduceMotion = false;
+        let noFade = false;
+
+        if (typeof options === 'boolean') {
+            reduceMotion = options;
+        } else if (typeof options === 'object') {
+            reduceMotion = !!options.reduceMotion;
+            noFade = !!options.noFade;
+        }
 
         if (name === this._shape && this._tasks.length === 0) {
             if (name !== 'loading') return; // Already there
@@ -253,7 +278,7 @@ class PixelSwarmEngine {
         if (reduceMotion) {
             this._applyShapeInstant(name);
         } else {
-            this._startTransition(name);
+            this._startTransition(name, noFade);
         }
     }
 
@@ -339,12 +364,16 @@ class PixelSwarmEngine {
         for (const coord of target) {
             const key = keyFromCoord(coord.x, coord.y);
             if (!this._pixelByKey.has(key)) {
-                this._createPixel(coord.x, coord.y, 1);
+                this._createPixel(coord.x, coord.y, 1, coord.c);
+            } else {
+                // Update Color if present
+                const p = this._pixelByKey.get(key);
+                if (coord.c !== undefined && p.c !== coord.c) p.c = coord.c;
             }
         }
     }
 
-    _startTransition(shapeName) {
+    _startTransition(shapeName, noFade = false) {
         const target = SHAPES[shapeName];
         if (!target) return;
 
@@ -363,6 +392,10 @@ class PixelSwarmEngine {
             const key = keyFromCoord(coord.x, coord.y);
             if (!currentKeys.has(key)) {
                 missing.push(coord);
+            } else {
+                // Pixel exists at goal, update its color
+                const p = this._pixelByKey.get(key);
+                if (coord.c !== undefined && p.c !== coord.c) p.c = coord.c;
             }
         }
 
@@ -379,6 +412,11 @@ class PixelSwarmEngine {
             const chosen = available.splice(nearestIndex, 1)[0];
             const path = buildPath(chosen, targetCoord);
 
+            // Allow pixel to adopt target color
+            if (targetCoord.c !== undefined && chosen.pixel.c !== targetCoord.c) {
+                chosen.pixel.c = targetCoord.c;
+            }
+
             if (path.length > 0) {
                 tasks.push({ pixel: chosen.pixel, path });
             }
@@ -390,9 +428,12 @@ class PixelSwarmEngine {
             const entry = this._findNearestEdge(targetCoord, blockedEntries);
             blockedEntries.add(keyFromCoord(entry.x, entry.y));
 
-            // Create at edge with opacity 0
-            const pixel = this._createPixel(entry.x, entry.y, 0);
+            // Create at edge with opacity 0 (if fade allowed), else 1
+            const startOpacity = noFade ? 1 : 0;
+            const pixel = this._createPixel(entry.x, entry.y, startOpacity, targetCoord.c);
+
             // Animate opacity up (handled by renderer observing state change 0->1)
+            // If noFade is true, opacity is already 1, nothing changes visually except position updates
             pixel.opacity = 1;
 
             const path = buildPath(entry, targetCoord);
@@ -410,32 +451,25 @@ class PixelSwarmEngine {
             const exit = this._findNearestEdge(extra, blockedExits);
             blockedExits.add(keyFromCoord(exit.x, exit.y));
 
+            const performRemoval = () => {
+                const p = extra.pixel;
+                if (noFade) {
+                    this._removePixel(p.id);
+                } else {
+                    p.opacity = 0; // Trigger fade out
+                    setTimeout(() => this._removePixel(p.id), FADE_MS);
+                }
+            };
+
             const path = buildPath(extra, exit);
             if (path.length > 0) {
                 tasks.push({
                     pixel: extra.pixel,
                     path,
-                    onDone: () => {
-                        extra.pixel.opacity = 0; // Trigger fade out
-                        // Schedule actual removal (?)
-                        // For now logic removes it immediately after fade. 
-                        // Actually main.js relied on setTimeout FADE_MS.
-                        // We will simulate this by checking status in renderer
-                        // OR we can add a 'remove' task.
-                        // Let's just remove logic pixel instantly AFTER valid fade time?
-                        // No, easier: engine removes it, renderer sees it's gone.
-                        // But we want the fadeout animation.
-                        // Engine sets 'dying' state?
-                        // Let's keep it simple: Engine deletes, but we need to tell renderer to animate death?
-                        // In main.js: `_fadeOutAndRemove` -> Opacity 0 -> wait -> remove logic.
-                        // So here:
-                        extra.pixel.opacity = 0;
-                        setTimeout(() => this._removePixel(extra.pixel.id), FADE_MS);
-                    }
+                    onDone: performRemoval
                 });
             } else {
-                extra.pixel.opacity = 0;
-                setTimeout(() => this._removePixel(extra.pixel.id), FADE_MS);
+                performRemoval();
             }
         }
 
@@ -491,9 +525,9 @@ class PixelSwarmEngine {
         return best;
     }
 
-    _createPixel(x, y, opacity = 1) {
+    _createPixel(x, y, opacity = 1, c = undefined) {
         const id = this._nextId++;
-        const pixel = { id, x, y, opacity };
+        const pixel = { id, x, y, opacity, c };
         this._pixels.set(id, pixel);
         this._pixelByKey.set(keyFromCoord(x, y), pixel);
         return pixel;

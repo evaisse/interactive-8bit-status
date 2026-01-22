@@ -45,18 +45,18 @@ export const PixelSpinner = ({
     gap = 1,
     color = '#000',
     backgroundColor = 'transparent',
+    fade = true, // Control fade effects
     style,
     ...props
 }) => {
     const engineRef = useRef(null);
     const rafRef = useRef(null);
+    const fadeRef = useRef(fade);
 
     // State to manage list of active pixels.
-    // We only re-render this when pixels are added or removed (low frequency).
-    // Position updates happen via Animated.Value (high frequency).
     const [pixelIds, setPixelIds] = useState([]);
 
-    // Store Animated Values: Map<id, { x: Animated.Value, y: Animated.Value, opacity: Animated.Value }>
+    // Store Animated Values: Map<id, { x: Animated.Value, y: Animated.Value, opacity: Animated.Value, targetOpacity: number }>
     const animValues = useRef(new Map());
 
     // Initialize Engine
@@ -71,9 +71,13 @@ export const PixelSpinner = ({
     }, [speed]);
 
     useEffect(() => {
-        engine.setShape(shape);
+        fadeRef.current = fade;
+    }, [fade]);
+
+    useEffect(() => {
+        engine.setShape(shape, { noFade: !fade });
         startLoop();
-    }, [shape]);
+    }, [shape, fade]);
 
     useEffect(() => {
         engine.onStateChange = () => {
@@ -81,7 +85,7 @@ export const PixelSpinner = ({
             startLoop();
         };
         // Initial sync
-        engine.setShape(shape);
+        engine.setShape(shape, { noFade: !fade });
         startLoop();
 
         return () => {
@@ -98,10 +102,6 @@ export const PixelSpinner = ({
         const loop = (timestamp) => {
             if (!engine) return;
 
-            // Native requestAnimationFrame provides a number, not high-res timestamp in some RN versions, 
-            // but logic handles 'now' mostly or delta. 
-            // Engine expects 'timestamp' for delta calc.
-            // We can use Date.now() to be safe.
             const now = Date.now();
             const changed = engine.tick(now);
 
@@ -126,6 +126,7 @@ export const PixelSpinner = ({
         const pixels = engine.pixels;
         const currentIds = new Set(animValues.current.keys());
         const newIds = new Set();
+        const useFade = fadeRef.current;
         let structureChanged = false;
 
         // 1. Update / Create
@@ -138,26 +139,31 @@ export const PixelSpinner = ({
                 anim = {
                     x: new Animated.Value(p.x * (size + gap)),
                     y: new Animated.Value(p.y * (size + gap)),
-                    opacity: new Animated.Value(p.opacity),
+                    opacity: new Animated.Value(p.opacity), // Start with provided opacity
+                    targetOpacity: p.opacity
                 };
                 animValues.current.set(p.id, anim);
                 structureChanged = true;
             }
 
-            // Update values (Fast, no react render)
-            // We calculate exact screen position here to avoid sending size/gap into large interpolate configs
-            // although prop change would require re-calc.
-            // For simplicity we assume size/gap dynamic changes are rare, but we handle them by using them in calculation.
-
-            // Position
+            // Position (Instant update via setValue as engine handles path interpolation)
             anim.x.setValue(p.x * (size + gap));
             anim.y.setValue(p.y * (size + gap));
 
             // Opacity
-            // Check previous value to avoid bridge traffic? 
-            // Animated.Value doesn't expose _value publically always.
-            // Just styling it is fine.
-            anim.opacity.setValue(p.opacity);
+            if (anim.targetOpacity !== p.opacity) {
+                anim.targetOpacity = p.opacity;
+                if (useFade) {
+                    Animated.timing(anim.opacity, {
+                        toValue: p.opacity,
+                        duration: 200,
+                        useNativeDriver: true,
+                        easing: Easing.linear
+                    }).start();
+                } else {
+                    anim.opacity.setValue(p.opacity);
+                }
+            }
         }
 
         // 2. Remove Dead
