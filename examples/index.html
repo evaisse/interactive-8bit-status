@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pixel Spinner Demo</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <section class="hero">
+        <div class="copy">
+          <p class="eyebrow">8-bit status component</p>
+          <h1>Pixel Spinner</h1>
+          <p class="lede">
+            A tiny 16x16 grid that moves pixels with conservation rules to spell
+            out status states.
+          </p>
+          <div class="controls" role="group" aria-label="Spinner shapes">
+            <button type="button" data-shape="loading" aria-pressed="true">
+              Loading
+            </button>
+            <button type="button" data-shape="exclamation">
+              Exclamation
+            </button>
+            <button type="button" data-shape="question">Question</button>
+            <button type="button" data-shape="arrow">Arrow</button>
+            <button type="button" data-shape="coffee">Coffee</button>
+          </div>
+          <p class="status" data-status aria-live="polite">
+            Current shape: Loading
+          </p>
+        </div>
+        <div class="stage">
+          <div class="spinner-stack">
+            <div class="spinner-frame spinner-frame--large">
+              <pixel-spinner
+                class="spinner spinner--large"
+                shape="loading"
+                speed="32"
+                pixel-color="#1c1b16"
+                background-color="#fff6dc"
+              ></pixel-spinner>
+              <span class="spinner-label">Scaled preview</span>
+            </div>
+            <div class="spinner-frame spinner-frame--micro">
+              <div class="micro-row">
+                <pixel-spinner
+                  class="spinner spinner--micro"
+                  shape="loading"
+                  speed="32"
+                  pixel-color="#1c1b16"
+                  background-color="#fff6dc"
+                  aria-hidden="true"
+                ></pixel-spinner>
+                <span class="spinner-label">Actual 16x16 px</span>
+              </div>
+            </div>
+          </div>
+          <div class="legend">
+            <span>Grid 16x16</span>
+            <span>Auto transitions</span>
+            <span>Shadow DOM</span>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="demo.js"></script>
+  </body>
+</html>

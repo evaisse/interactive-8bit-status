@@ -1,0 +1,20 @@
+{
+  "name": "interactive-8bit-status",
+  "version": "0.1.0",
+  "description": "8-bit pixel spinner web component",
+  "type": "module",
+  "main": "./main.js",
+  "exports": "./main.js",
+  "files": [
+    "main.js",
+    "README.md"
+  ],
+  "keywords": [
+    "web-component",
+    "spinner",
+    "pixel",
+    "8-bit",
+    "loader"
+  ],
+  "license": "UNLICENSED"
+}
