@@ -13,16 +13,17 @@ const shapeLabels = {
 };
 
 async function loadComponent() {
-  const candidates = ["../src/index.js"];
-  for (const candidate of candidates) {
-    try {
-      await import(candidate);
-      return;
-    } catch (error) {
-      continue;
-    }
+  try {
+    // Try importing source directly (Vite/Dev)
+    // using static string for bundler analysis
+    await import("../src/index.js");
+    return;
+  } catch (err) {
+    // ignore
   }
 
+  // Fallback or other candidates can be added here if needed
+  // checking functionality
   throw new Error("Pixel Spinner module could not be loaded.");
 }
 

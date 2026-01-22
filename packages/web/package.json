@@ -6,6 +6,8 @@
     "main": "src/index.js",
     "scripts": {
         "dev": "vite",
+        "test": "node scripts/verify-demo.js",
+        "pretest": "vite build",
         "build": "vite build",
         "preview": "vite preview"
     },
