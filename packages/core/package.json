@@ -5,6 +5,11 @@
     "main": "src/index.js",
     "type": "module",
     "exports": {
-        ".": "./src/index.js"
+        ".": "./src/index.js",
+        "./catalog": "./src/catalog.js",
+        "./shapes/letters": "./src/shapes/letters.js",
+        "./shapes/numbers": "./src/shapes/numbers.js",
+        "./shapes/punctuation": "./src/shapes/punctuation.js",
+        "./shapes/emojis": "./src/shapes/emojis.js"
     }
 }

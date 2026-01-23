@@ -802,3 +802,4 @@ class PixelSwarmEngine {
 }
 
 export { PixelSwarmEngine, GRID_SIZE };
+export * from './palette.js';

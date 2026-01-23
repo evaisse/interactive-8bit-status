@@ -7,6 +7,7 @@
 import { Letters } from './shapes/letters.js';
 import { Numbers } from './shapes/numbers.js';
 import { Punctuation } from './shapes/punctuation.js';
+import { Emojis } from './shapes/emojis.js';
 import { PixelSwarmEngine } from './index.js';
 
 // Get default shapes from Engine
@@ -16,7 +17,8 @@ export const Catalog = {
     ...Defaults,
     ...Letters,
     ...Numbers,
-    ...Punctuation
+    ...Punctuation,
+    ...Emojis
 };
 
-export { Letters, Numbers, Punctuation };
+export { Letters, Numbers, Punctuation, Emojis };

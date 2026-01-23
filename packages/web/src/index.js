@@ -1,4 +1,5 @@
 import { PixelSwarmEngine, GRID_SIZE } from "@interactive-8bit/core";
+import { PALETTE } from "@interactive-8bit/core/palette";
 
 const DEFAULT_STEP_MS = 40;
 const FADE_MS = 200;
@@ -458,10 +459,17 @@ class PixelSpinner extends HTMLElement {
       }
 
       // Update Color
-      // Only apply color if NOT monochrome
-      if (!isMonochrome && p.c !== undefined && typeof p.c === 'string') {
-        if (domNode.style.background !== p.c) {
-          domNode.style.background = p.c;
+      // Support Index (Number) or Hex (String) for backward compatibility
+      if (!isMonochrome && p.c !== undefined) {
+        let colorValue = p.c;
+        if (typeof p.c === 'number') {
+          colorValue = PALETTE[p.c] || PALETTE[0];
+        } else if (typeof p.c === 'string' && p.c.startsWith('#')) {
+          colorValue = p.c; // Legacy Hex
+        }
+
+        if (domNode.style.background !== colorValue) {
+          domNode.style.background = colorValue;
         }
       } else {
         if (domNode.style.background) {
