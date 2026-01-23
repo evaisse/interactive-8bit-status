@@ -2,98 +2,115 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Emoji Shape Generator</title>
+    <title>Emoji Shape Generator (Palette Indexed)</title>
     <style>
         body { font-family: monospace; padding: 20px; background: #eee; }
         .container { display: flex; gap: 20px; }
-        .preview { 
-            border: 1px solid #ccc; 
-            background: white; 
-            padding: 10px;
-        }
-        canvas { 
-            border: 1px solid red; 
-            image-rendering: pixelated; 
-            width: 128px; height: 128px; /* Zoomed view */
-        }
+        canvas { border: 1px solid red; image-rendering: pixelated; width: 128px; height: 128px; }
         textarea { width: 100%; height: 200px; font-family: monospace; }
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(16, 1fr);
-            gap: 1px;
-            background: #ccc;
-            width: 256px;
-            height: 256px;
-        }
-        .cell {
-            background: white;
-            width: 100%;
-            height: 100%;
-        }
     </style>
 </head>
 <body>
-    <h1>Emoji Generator</h1>
-    
-    <div class="controls">
-        <label>Input Emojis (char): <input type="text" id="inputEmoji" value="😀" size="5"></label>
-        <button id="btnGenerate">Generate</button>
-        <label>Threshold (Alpha): <input type="number" id="threshold" value="50" min="0" max="255"></label>
-    </div>
-
-    <div class="container">
-        <div class="preview">
-            <h3>Canvas (16x16)</h3>
-            <canvas id="canvas" width="16" height="16"></canvas>
-        </div>
-        
-        <div class="preview">
-             <h3>Preview Grid</h3>
-             <div id="gridPreview" class="grid"></div>
-        </div>
-    </div>
-
-    <h3>Output JSON</h3>
+    <h1>Emoji Generator (Palette)</h1>
+    <canvas id="canvas" width="16" height="16"></canvas>
     <textarea id="output"></textarea>
-    
     <script>
-        const canvas = document.getElementById('canvas');
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        const gridPreview = document.getElementById('gridPreview');
-        const output = document.getElementById('output');
-        const inputEmoji = document.getElementById('inputEmoji');
+        // Full Palette from packages/core/src/palette.js
+        const PALETTE = [
+            "#173318", "#f0f5f0", "#0f2210", "#8a4fd1", "#6bcfe0", "#f08cae", "#e6b800", "#000000", "#ffffff", "#ff4444", 
+            "#eba824", "#fcd95b", "#fffea4", "#ffffd2", "#ffffe3", "#fffea8", "#fcd960", "#e8a827", "#ecaa22", "#ffe55c", 
+            "#ffffb8", "#fffec8", "#fffcc8", "#fffcc9", "#fffcc7", "#fffec7", "#ffffb9", "#ffe763", "#f0ad26", "#e0941a", 
+            "#ffda48", "#fffb92", "#fffe98", "#ffff98", "#fffc9c", "#fffaa0", "#fffc9d", "#ffff97", "#fffd96", "#fffa93", 
+            "#ffdb4d", "#e69a1f", "#d3861e", "#fbb625", "#ffe764", "#ffef6b", "#f9ef65", "#ece161", "#fcf56f", "#fff874", 
+            "#fff975", "#faf36d", "#ede162", "#fcf166", "#ffee6a", "#ffe765", "#fbb92a", "#d28a23", "#e3911d", "#ffc62e", 
+            "#ffdc4e", "#ffec4f", "#d1b134", "#966111", "#d6ba3a", "#fefc58", "#fdfa58", "#ccad34", "#976313", "#dabd3a", 
+            "#ffeb4e", "#ffdc4d", "#ffc731", "#e1911e", "#e99415", "#ffc127", "#ffd237", "#ffe23b", "#c99e20", "#894a00", 
+            "#cca724", "#fdf440", "#fcf33f", "#c1981e", "#8b4b01", "#d3ac26", "#ffe33a", "#ffd136", "#ffc229", "#ea9314", 
+            "#ea930d", "#ffba1f", "#ffca2c", "#ffd62d", "#f2cd2c", "#dcb727", "#f5d62f", "#ffe532", "#f1d32e", "#f5d12d", 
+            "#ffd72d", "#ffbb20", "#ea930c", "#e58d0a", "#ffb51a", "#f9bd2a", "#f8c224", "#fbd82a", "#fce32f", "#fde12f", 
+            "#fedf2f", "#fad72a", "#f6c225", "#fabe2b", "#ffb61b", "#e68e09", "#dc870e", "#fead0f", "#cc912b", "#ad8549", 
+            "#ca9e3b", "#d7a62d", "#ddad29", "#deb026", "#dcae28", "#d6a52d", "#c69a3b", "#aa8142", "#d49828", "#ffb010", 
+            "#cb7d19", "#fa9f02", "#d19527", "#a79b99", "#c0bec6", "#c6bbb5", "#c8b8a9", "#c7b4a1", "#c6b4a1", "#c7b7aa", 
+            "#c5b9b4", "#b9b7c1", "#a59384", "#db9a1f", "#fba205", "#cc7d18", "#bb7726", "#eca010", "#b48436", "#b09677", 
+            "#c7b59d", "#d3c5b4", "#d6cabc", "#d6c8ba", "#cfbfae", "#c2ad94", "#a98d6d", "#bc8730", "#f2a610", "#b97524", 
+            "#d7800a", "#ec940d", "#e3960c", "#a86600", "#965700", "#9a5a04", "#9e5e08", "#9e5e07", "#995901", "#975600", 
+            "#ae6b00", "#e99d0f", "#ed940e", "#d77e09", "#db8208", "#eb930f", "#e29914", "#c07f0e", "#aa6c09", "#a36406", 
+            "#a46606", "#ac6e0a", "#c58410", "#e79d15", "#eb940f", "#db8008", "#dc8108", "#df890c", "#e99612", "#e29614", 
+            "#da9214", "#db9314", "#e39715", "#eb9712", "#df880d", "#dc8106", "#e28505", "#e08407", "#de8509", "#de850a", 
+            "#dd830a", "#e08506", "#e08605", "#ec8b00", "#9e7274", "#9f6c6f", "#b1949b", "#8ca9ba", "#86c1e5", "#97cff4", 
+            "#a79494", "#a17879", "#74555c", "#271117", "#8d3438", "#cfbebf", "#e3f2e8", "#a3cada", "#a0a9a5", "#b2969b", 
+            "#7c464b", "#062229", "#010000", "#a24849", "#f4dfdd", "#eef5ec", "#7f949b", "#935258", "#9bbac7", "#938b96", 
+            "#862127", "#600000", "#981818", "#e5aca8", "#d9e2da", "#a4aea8", "#525857", "#ab0402", "#857c95", "#68a7d6", 
+            "#567f9a", "#8d818a", "#b88a8f", "#e1bab7", "#d3d8d0", "#a9b4ad", "#6e7573", "#30393c", "#e21919", "#f01310", 
+            "#fb0606", "#e50000", "#801a24", "#497dab", "#3482be", "#428bc1", "#8fb2ba", "#d9e0cf", "#cfdbd4", "#a5aea9", 
+            "#79807d", "#3c4446", "#ee2014", "#ff1208", "#ff0801", "#bd0000", "#422a43", "#2670a7", "#3f89c1", "#6eb2e5", 
+            "#9bc2d9", "#b9ba96", "#a4a799", "#737b7b", "#3e464a", "#f55018", "#ff5d10", "#ff4902", "#ee3700", "#821607", 
+            "#384f75", "#4f91c4", "#77afd7", "#a58aa0", "#985a6f", "#407292", "#4e6167", "#3c4243", "#19262a", "#ffa715", 
+            "#ff9f0c", "#f88602", "#b25108", "#413d42", "#668aab", "#7ea4c4", "#856873", "#993941", "#314f70", "#184e75", 
+            "#103557", "#19232d", "#f9df0b", "#fdc909", "#ffba00", "#645b2f", "#2d474f", "#4e6073", "#602e37", "#9c1617", 
+            "#373e57", "#26304e", "#432136", "#e6b634", "#e4d356", "#839062", "#431418", "#8a0f00", "#961c14", "#740c19", 
+            "#c00408", "#c50000", "#d6920d", "#fff35f", "#fbf799", "#ad6d30", "#993b05", "#844712", "#bb0f05", "#f90000", 
+            "#fa0200", "#be0000", "#c86f06", "#f7ce21", "#ffff71", "#dec47d", "#b2731d", "#b7870c", "#cf3807", "#ea0601", 
+            "#f80200", "#f10300", "#b90000", "#d17808", "#ffea2f", "#fff556", "#e0bf39", "#c58d10", "#f95201", "#fe0d00", 
+            "#ef0100", "#da0000", "#e7940d", "#fcb611", "#e48a0d", "#cb7e0c", "#ff6a03", "#e01600", "#d40000", "#c46005", 
+            "#cc6a04", "#b84103", "#d72621", "#ff988f", "#ffe6e1", "#ffefeb", "#ffd0c9", "#f1594c", "#d91308", "#d3140d", 
+            "#f16156", "#ffd9d3", "#fffcf9", "#fffaf7", "#ff9a90", "#d0201b", "#c9100a", "#f97066", "#ffd0cb", "#ffb2ad", 
+            "#fea19a", "#ffb7b1", "#ffaca5", "#e73a2d", "#c50604", "#e7483e", "#ffbdb6", "#ffc0ba", "#feaaa5", "#ffc0bb", 
+            "#ffe1dd", "#f4685e", "#cd1c12", "#f87f75", "#ff857c", "#fe6f65", "#fc6a60", "#fc6358", "#fe766d", "#fb6257", 
+            "#ea2920", "#fb6d62", "#fe7d75", "#fc6b5f", "#fd7167", "#fe7066", "#ff8e86", "#fc857c", "#d02518", "#f96a5f", 
+            "#fe5e52", "#fd5246", "#fc4e42", "#fb4c40", "#fc473a", "#fe493c", "#ff4a3b", "#fd493c", "#fc4b3e", "#fc5145", 
+            "#fd5145", "#fe5347", "#ff5d51", "#fe6a5f", "#cb1c11", "#f8554a", "#ff5144", "#fd4437", "#fc4437", "#fd4336", 
+            "#fd4134", "#fe3d2f", "#fe3e30", "#fe3f31", "#fe473a", "#fd4537", "#fe4235", "#ff4c3f", "#fe5346", "#be0f06", 
+            "#ed362a", "#ff4639", "#fc3c2f", "#fd3e31", "#fe3f32", "#ff3f31", "#ff3e30", "#ff3d2f", "#ff4032", "#ff4033", 
+            "#fe3b2d", "#ff382a", "#ff4333", "#fa3829", "#b70700", "#d5190d", "#f73324", "#fe3627", "#fe382a", "#ff3b2d", 
+            "#ff3d2f", "#ff3e30", "#ff3f31", "#ff3f31", "#ff3d2f", "#ff3a2c", "#ff3526", "#ff3424", "#ff3626", "#e91e11", 
+            "#b60b03", "#e21c10", "#fb2c1d", "#fe3325", "#ff392a", "#ff3c2e", "#ff3f30", "#ff4031", "#ff4031", "#ff3d2e", 
+            "#ff392a", "#ff3324", "#ff3021", "#fd2316", "#d20f04", "#a80500", "#c00d03", "#e71b10", "#fc2a1d", "#ff3425", 
+            "#ff3d2e", "#ff4132", "#ff4233", "#ff4233", "#ff3e30", "#ff392a", "#ff3123", "#fe2416", "#d21207", "#a40800", 
+            "#c30e04", "#ee1d12", "#fc2b1d", "#ff372a", "#ff4234", "#ff4536", "#ff4536", "#ff4032", "#ff3628", "#fe2418", 
+            "#da1209", "#af0600", "#a60700", "#cd1107", "#ee1c11", "#fc281d", "#ff392b", "#ff4435", "#ff4435", "#ff3a2c", 
+            "#ff281c", "#db130a", "#af0802", "#a80903", "#c80f07", "#ea180e", "#fb2318", "#ff3025", "#ff3326", "#fc241a", 
+            "#da140c", "#ae0905", "#ad0a04", "#cb1108", "#e8170f", "#f51c14", "#f31d13", "#d4140b", "#b20d05", "#af0c04", 
+            "#c91008", "#d8120a", "#c60f07", "#ad0c04", "#ae0b04", "#b40c05", "#a70a03", "#a30803"
+        ];
 
-        // Init Grid
-        for(let i=0; i<256; i++) {
-            const d = document.createElement('div');
-            d.className = 'cell';
-            gridPreview.appendChild(d);
+        function hexToRgb(hex) {
+            const bigint = parseInt(hex.slice(1), 16);
+            return { r: (bigint >> 16) & 255, g: (bigint >> 8) & 255, b: bigint & 255 };
         }
-        const cells = gridPreview.children;
 
-        document.getElementById('btnGenerate').addEventListener('click', () => {
-            const char = inputEmoji.value.trim();
-            if (!char) return;
-            processEmoji(char);
-        });
+        const PALETTE_RGB = PALETTE.map(hexToRgb);
+
+        function getClosestColorIndex(r, g, b) {
+            let minDist = Infinity;
+            let closestIndex = 0;
+            for (let i = 0; i < PALETTE_RGB.length; i++) {
+                const p = PALETTE_RGB[i];
+                const dist = Math.pow(r - p.r, 2) + Math.pow(g - p.g, 2) + Math.pow(b - p.b, 2);
+                if (dist < minDist) {
+                    minDist = dist;
+                    closestIndex = i;
+                }
+            }
+            return closestIndex;
+        }
 
         function processEmoji(char) {
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
             ctx.clearRect(0,0,16,16);
             
-            // Draw Emoji
-            ctx.font = '14px serif'; // standard system emoji font
+            ctx.font = '14px serif';
             ctx.textBaseline = 'middle';
             ctx.textAlign = 'center';
-            
-            // Adjust offset manually if needed. Center of 16x16 is 8,8
-            // 14px font size seems appropriate for 16px box to avoid clipping but fill it.
-            // Some systems might need tweaking.
-            ctx.fillText(char, 8, 9); 
+            ctx.fillStyle = '#000000'; // Actually color doesn't matter as we draw emoji
+            // But we need to ensure emoji is drawn in COLOR.
+            // Canvas handles emojis as text.
+            ctx.fillText(char, 8, 9);
             
             const imageData = ctx.getImageData(0,0,16,16);
             const data = imageData.data;
             const coords = [];
-            const threshold = Number(document.getElementById('threshold').value);
 
             for (let y=0; y<16; y++) {
                 for (let x=0; x<16; x++) {
@@ -103,35 +120,23 @@
                     const b = data[idx+2];
                     const a = data[idx+3];
 
-                    const cell = cells[y*16+x];
-                    
-                    if (a > threshold) {
-                        // Keep pixel
-                        const hex = rgbToHex(r,g,b);
-                        coords.push({ x, y, c: hex });
-                        
-                        cell.style.backgroundColor = hex;
-                        // Opacity simulation
-                        cell.style.opacity = a / 255;
-                    } else {
-                        cell.style.backgroundColor = 'white';
-                        cell.style.opacity = 1;
+                    if (a > 50) { // Threshold
+                        const colorIndex = getClosestColorIndex(r,g,b);
+                        coords.push({ x, y, c: colorIndex });
                     }
                 }
             }
-
-            // Output format
-            // We use compact layout or just the array
-            output.value = JSON.stringify(coords);
+            return coords;
         }
 
-        function rgbToHex(r, g, b) {
-            return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
-        }
+        const EMOJIS_TO_PROCESS = ["👍", "🔥", "✨", "💀", "🎉", "💻", "☕"];
+        const output = {};
         
-        // Initial run
-        processEmoji(inputEmoji.value);
+        EMOJIS_TO_PROCESS.forEach(emoji => {
+            output[emoji] = processEmoji(emoji);
+        });
 
+        document.getElementById('output').value = JSON.stringify(output);
     </script>
 </body>
 </html>

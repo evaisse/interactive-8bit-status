@@ -35,7 +35,14 @@
             <button type="button" data-shape="heart">Heart</button>
             <button type="button" data-shape="empty" style="color: #666; font-size: 11px;">Clear</button>
             <div class="separator" style="width: 100%; border-bottom: 1px solid #ddd; margin: 4px 0;"></div>
-            <button type="button" id="btn-load-catalog" style="font-size: 11px;">Load Catalog</button>
+            
+            <label style="font-size: 11px; display: block; margin-bottom: 4px;">Full Catalog:</label>
+            <div style="display: flex; gap: 4px;">
+                <select id="catalog-select" style="flex: 1; font-family: var(--font-mono); font-size: 11px;">
+                    <option value="">Select a shape...</option>
+                </select>
+                <button type="button" id="btn-random" title="Random Shape" style="padding: 4px 8px;">🎲</button>
+            </div>
           </div>
           
           <div class="settings" style="margin-top: 1rem; display: grid; gap: 0.5rem; max-width: 300px;">
