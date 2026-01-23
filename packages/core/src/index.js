@@ -175,6 +175,7 @@ const SHAPE_PATTERNS = {
     "7": ["....######......", "........##......", ".......##.......", "......##........", ".....##.........", "....##..........", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................"],
     "8": [".....####.......", "....##..##......", ".....####.......", "....##..##......", "....##..##......", ".....####.......", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................"],
     "9": [".....####.......", "....##..##......", "....######......", "........##......", ".......##.......", ".....####.......", "................", "................", "................", "................", "................", "................", "................", "................", "................", "................"],
+    empty: [],
 };
 
 function buildShapeFromAscii(lines) {
@@ -215,7 +216,10 @@ const SHAPE_ALIASES = {
     heart: "heart",
     love: "heart",
     "0": "0", "1": "1", "2": "2", "3": "3", "4": "4",
-    "5": "5", "6": "6", "7": "7", "8": "8", "9": "9"
+    "5": "5", "6": "6", "7": "7", "8": "8", "9": "9",
+    empty: "empty",
+    clear: "empty",
+    none: "empty"
 };
 
 // --- Engine Class ---
@@ -286,13 +290,6 @@ class PixelSwarmEngine {
     tick(timestamp) {
         let changed = false;
 
-        // Handle Idle State (if loading) - we need to run this logic externally 
-        // or simulate it here. In original main.js, it uses setInterval.
-        // For a pure engine, we can check a timer, or rely on caller to drive 'idle'.
-        // Let's stick to the 'external driver' pattern for animation frames, 
-        // but maybe we can keep the simple setInterval for idle logic if environment supports it?
-        // Yes, setInterval is standard JS.
-
         // Standard Movement Logic
         if (this._tasks.length > 0) {
             if (this._lastStepTime === 0) {
@@ -327,6 +324,10 @@ class PixelSwarmEngine {
         return changed;
     }
 
+    clear() {
+        this.setShape("empty", { force: true });
+    }
+
     setShape(shapeName, options = {}) {
         const name = PixelSwarmEngine.normalizeShapeName(shapeName);
 
@@ -345,15 +346,27 @@ class PixelSwarmEngine {
 
         if (!force && name === this._shape && this._tasks.length === 0) {
             if (name !== 'loading') return; // Already there
-            // If loading, we continue idle pattern
+            // If loading, we continue idle pattern, but ensure timer is running
+            this._startIdle();
+            return;
         }
 
         this._shape = name;
         this._tasks = []; // Cancel current tasks
         this._lastStepTime = 0;
 
+        // Handle "empty" shape specifically (clear)
+        if (name === 'empty') {
+            this._stopIdle();
+            this._startTransition('empty', noFade); // Will target empty coords
+            return;
+        }
+
         if (name === 'loading') {
             this._startIdle();
+            // Transition potential existing pixels to random spread or keep them?
+            // "Loading" just means "Start Idle Behavior".
+            // existing pixels become the seed for idle.
             return;
         }
 
@@ -373,6 +386,8 @@ class PixelSwarmEngine {
         // We assume 6 steps worth of time for idle interval
         const interval = Math.max(120, Math.round(this._stepMs * 6));
         this._idleTimer = setInterval(this._onIdleTick, interval);
+        // Force an immediate tick if we are just starting and empty? 
+        // No, let interval handle it.
     }
 
     _stopIdle() {
@@ -420,21 +435,21 @@ class PixelSwarmEngine {
         if (this._pixels.size === 0) return;
         const pixels = Array.from(this._pixels.values());
         const p = pixels[Math.floor(Math.random() * pixels.length)];
-        // Mark for removal
+
+        // Flee to nearest edge instead of vanishing? 
+        // For idle "sparkle", vanishing (fading) is fine.
+        // But user asked for "fleeing" in general. 
+        // Let's keep idle sparkle simple (fade out) for now, as it's "ambient".
+        // Or should strictly follow "flee"? 
+        // Idle is adding/removing locally. "Fleeing" looks better for shape transitions.
+
+        // Let's remove instantly from logic (renderer fades)
         p.opacity = 0;
-        // In logical engine, we can remove it immediately or delayed?
-        // Main.js did: set opacity 0, wait FADE_MS, then remove.
-        // We should replicate this for consistency if we want the engine to handle lifecycle.
-        // OR let the renderer handle the "fading out" visual.
-        // Ideally Engine says "Destroying this pixel", Renderer plays death anim.
-        // BUT for simplicity and 1:1 port:
-        this._removePixel(p.id); // For idle, instant remove from logical grid seems safer for now
+        this._removePixel(p.id);
     }
 
     _applyShapeInstant(shapeName) {
-        const target = SHAPES[shapeName];
-        if (!target) return;
-
+        const target = SHAPES[shapeName] || [];
         const targetKeys = new Set(target.map(c => keyFromCoord(c.x, c.y)));
 
         // Remove unrelated
@@ -458,102 +473,182 @@ class PixelSwarmEngine {
     }
 
     _startTransition(shapeName, noFade = false) {
-        const target = SHAPES[shapeName];
-        if (!target) return;
+        const target = shapeName === 'empty' ? [] : (SHAPES[shapeName] || []);
 
-        const currentKeys = new Set(this._pixelByKey.keys());
-        const targetKeys = new Set(target.map(c => keyFromCoord(c.x, c.y)));
+        const currentPixels = Array.from(this._pixels.values());
+        const targetCoords = [...target]; // Copy so we can splice
 
-        const available = [];
-        for (const [key, pixel] of this._pixelByKey.entries()) {
-            if (!targetKeys.has(key)) {
-                available.push({ pixel, x: pixel.x, y: pixel.y });
-            }
-        }
-
-        const missing = [];
-        for (const coord of target) {
-            const key = keyFromCoord(coord.x, coord.y);
-            if (!currentKeys.has(key)) {
-                missing.push(coord);
-            } else {
-                // Pixel exists at goal, update its color
-                const p = this._pixelByKey.get(key);
-                if (coord.c !== undefined && p.c !== coord.c) p.c = coord.c;
-            }
-        }
+        // We want to match current pixels to target coords to minimize movement distance
+        // This is a matching problem. Greedy approach:
+        // 1. For each target coord, find closest available pixel.
+        // 2. Assign path.
+        // 3. Leftover pixels -> flee to edge.
+        // 4. Leftover target coords -> spawn at edge.
 
         const tasks = [];
-        const remainingMissing = [];
+        const usedPixelIds = new Set();
+        const assignedTargets = new Set(); // indices of targetCoords
 
-        // 1. Move available to missing
-        for (const targetCoord of missing) {
-            if (available.length === 0) {
-                remainingMissing.push(targetCoord);
-                continue;
-            }
-            const nearestIndex = this._findNearestIndex(targetCoord, available);
-            const chosen = available.splice(nearestIndex, 1)[0];
-            const path = buildPath(chosen, targetCoord);
-
-            // Allow pixel to adopt target color
-            if (targetCoord.c !== undefined && chosen.pixel.c !== targetCoord.c) {
-                chosen.pixel.c = targetCoord.c;
-            }
-
-            if (path.length > 0) {
-                tasks.push({ pixel: chosen.pixel, path });
+        // 1. Assign Keepers
+        // Optimization: First pass, direct matches (overlap) stay put
+        for (let i = 0; i < targetCoords.length; i++) {
+            const t = targetCoords[i];
+            const key = keyFromCoord(t.x, t.y);
+            const p = this._pixelByKey.get(key);
+            if (p && !usedPixelIds.has(p.id)) {
+                usedPixelIds.add(p.id);
+                assignedTargets.add(i);
+                // Update color
+                if (t.c !== undefined && p.c !== t.c) p.c = t.c;
             }
         }
 
-        const blockedEntries = new Set(currentKeys);
-        // 2. Spawn new pixels for remaining missing
-        for (const targetCoord of remainingMissing) {
-            const entry = this._findNearestEdge(targetCoord, blockedEntries);
-            blockedEntries.add(keyFromCoord(entry.x, entry.y));
+        // 2. Move remaining pixels to remaining targets (Greedy)
+        // Sort remaining targets? No, just iterate.
+        const remainingTargets = targetCoords.filter((_, i) => !assignedTargets.has(i));
+        const availablePixels = currentPixels.filter(p => !usedPixelIds.has(p.id));
 
-            // Create at edge with opacity 0 (if fade allowed), else 1
+        for (const t of remainingTargets) {
+            if (availablePixels.length === 0) {
+                // No more pixels, need to spawn later
+                break;
+            }
+
+            // Find closest available pixel
+            let bestIdx = -1;
+            let bestDist = Infinity;
+
+            for (let i = 0; i < availablePixels.length; i++) {
+                const p = availablePixels[i];
+                const d = manhattan(p, t);
+                if (d < bestDist) {
+                    bestDist = d;
+                    bestIdx = i;
+                }
+            }
+
+            const p = availablePixels.splice(bestIdx, 1)[0];
+            usedPixelIds.add(p.id);
+
+            // Plan path
+            const path = buildPath(p, t);
+            if (t.c !== undefined && p.c !== t.c) p.c = t.c;
+
+            if (path.length > 0) {
+                tasks.push({ pixel: p, path });
+            }
+        }
+
+        // 3. Excess Pixels -> Flee to Edge
+        // availablePixels now contains the leftovers
+        for (const p of availablePixels) {
+            const exit = this._findNearestEdge(p, null); // null blocked = flee anywhere
+            const path = buildPath(p, exit);
+
+            // Task will remove pixel at end
+            tasks.push({
+                pixel: p,
+                path,
+                onDone: () => {
+                    this._removePixel(p.id);
+                }
+            });
+        }
+
+        // 4. Missing Targets -> Spawn at Edge
+        // Filter targets that were not satisfied in step 2
+        // We can just recount: remainingTargets was the list of targets NOT satisfied by overlap.
+        // We iterated them. If we ran out of pixels, the rest of the loop didn't run.
+        // We need to know which ones were skipped.
+
+        // Actually, simpler logic:
+        // We have `remainingTargets`.
+        // We used `min(remainingTargets.length, initialAvailablePixels.length)` of them.
+        // The rest are missing.
+        const satisfiedCount = Math.min(remainingTargets.length, (currentPixels.length - usedPixelIds.size) + availablePixels.length /*wait no math error here*/);
+        // availablePixels was mutated (spliced). 
+        // So satisfied count is just (initial_available - final_available). 
+        // Easier: Just iterate the remaining items in the array if we loop by index?
+        // Let's re-do loop 2 to capture missing ones.
+
+        const pixelsNeededCount = remainingTargets.length;
+        const pixelsAvailableCount = currentPixels.length - [...assignedTargets].length; // or just initial availablePixels length
+
+        // Actually, just compare counts.
+        // If we had more targets than pixels, we need to create (targets.length - (assignedByOverlap + assignedByMove)).
+        // Since we iterated `remainingTargets` and sliced `availablePixels`,
+        // any target not reached (because loop broke) needs creation.
+
+        const unsatisfiedTargets = remainingTargets.slice(currentPixels.length - assignedTargets.size);
+        // Wait, logic:
+        // availablePixels has N items. remainingTargets has M items.
+        // If N >= M: we used M pixels. 0 targets unsatisfied. N-M pixels flee.
+        // If M > N: we used N pixels. M-N targets unsatisfied. 0 pixels flee.
+
+        // Because of splice, `availablePixels` holds the leftovers (correct).
+        // Unsatisfied targets are those we didn't visit in the loop if we break?
+        // Or if we iterate targets, we check if availablePixels is empty.
+
+        let startSpawnIdx = 0;
+        if (currentPixels.length - assignedTargets.size > 0) {
+            // We had pixels. We used some. 
+            startSpawnIdx = currentPixels.length - assignedTargets.size;
+            // If we had 5 pixels, 10 targets. 
+            // We used 5. startSpawnIdx = 5. Targets 5..9 need spawn.
+        }
+
+        // Safe bet: re-calculate based on what we matched
+        // But actually, we need the exact coordinates that were not matched.
+        // Let's refactor the loop 2 slightly to be robust.
+
+        const targetsToSpawn = [];
+
+        // Iterate ALL remaining Targets
+        // Reset availablePixels for clarity
+        const bindablePixels = currentPixels.filter(p => !usedPixelIds.has(p.id));
+
+        for (const t of remainingTargets) {
+            if (bindablePixels.length > 0) {
+                // ... logic to find best pixel ...
+                let bestIdx = -1;
+                let bestDist = Infinity;
+                for (let i = 0; i < bindablePixels.length; i++) {
+                    const p = bindablePixels[i];
+                    const d = manhattan(p, t);
+                    if (d < bestDist) { bestDist = d; bestIdx = i; }
+                }
+                const p = bindablePixels.splice(bestIdx, 1)[0];
+                const path = buildPath(p, t);
+                if (t.c !== undefined && p.c !== t.c) p.c = t.c;
+                if (path.length > 0) tasks.push({ pixel: p, path });
+            } else {
+                targetsToSpawn.push(t);
+            }
+        }
+
+        for (const p of bindablePixels) {
+            // Flee
+            const exit = this._findNearestEdge(p, null);
+            const path = buildPath(p, exit);
+            tasks.push({
+                pixel: p,
+                path,
+                onDone: () => this._removePixel(p.id)
+            });
+        }
+
+        for (const t of targetsToSpawn) {
+            const entry = this._findNearestEdge(t, null); // Spawn closest
+            // blocked param is mostly for overlap. Null is fine.
             const startOpacity = noFade ? 1 : 0;
-            const pixel = this._createPixel(entry.x, entry.y, startOpacity, targetCoord.c);
+            const pixel = this._createPixel(entry.x, entry.y, startOpacity, t.c);
+            pixel.opacity = 1; // Renderer will animate 0->1
 
-            // Animate opacity up (handled by renderer observing state change 0->1)
-            // If noFade is true, opacity is already 1, nothing changes visually except position updates
-            pixel.opacity = 1;
-
-            const path = buildPath(entry, targetCoord);
+            const path = buildPath(entry, t);
             if (path.length > 0) {
                 tasks.push({ pixel, path });
             } else {
-                // Already at target (edge case)
-                this._movePixel(pixel, targetCoord.x, targetCoord.y);
-            }
-        }
-
-        const blockedExits = new Set(blockedEntries);
-        // 3. Remove excess pixels
-        for (const extra of available) {
-            const exit = this._findNearestEdge(extra, blockedExits);
-            blockedExits.add(keyFromCoord(exit.x, exit.y));
-
-            const performRemoval = () => {
-                const p = extra.pixel;
-                if (noFade) {
-                    this._removePixel(p.id);
-                } else {
-                    p.opacity = 0; // Trigger fade out
-                    setTimeout(() => this._removePixel(p.id), FADE_MS);
-                }
-            };
-
-            const path = buildPath(extra, exit);
-            if (path.length > 0) {
-                tasks.push({
-                    pixel: extra.pixel,
-                    path,
-                    onDone: performRemoval
-                });
-            } else {
-                performRemoval();
+                this._movePixel(pixel, t.x, t.y);
             }
         }
 
@@ -579,22 +674,15 @@ class PixelSwarmEngine {
             { x: coord.x, y: max },
         ];
 
-        const edges = [];
-        for (let x = 0; x <= max; x += 1) {
-            edges.push({ x, y: 0 });
-            edges.push({ x, y: max });
-        }
-        for (let y = 1; y < max; y += 1) {
-            edges.push({ x: 0, y });
-            edges.push({ x: max, y });
-        }
+        // Also corners?
+        candidates.push({ x: 0, y: 0 }, { x: max, y: 0 }, { x: 0, y: max }, { x: max, y: max });
 
-        const primary = this._pickClosestEdge(coord, candidates, blocked);
-        if (primary) return primary;
-
-        const fallback = this._pickClosestEdge(coord, edges, blocked);
-        return fallback || candidates[0];
+        // Simple closest
+        const best = this._pickClosestEdge(coord, candidates, blocked);
+        return best || candidates[0];
     }
+
+    // ... rest same ...
 
     _pickClosestEdge(coord, candidates, blocked) {
         let best = null;
