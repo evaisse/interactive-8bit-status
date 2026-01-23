@@ -7,6 +7,7 @@
     "exports": {
         ".": "./src/index.js",
         "./catalog": "./src/catalog.js",
+        "./palette": "./src/palette.js",
         "./shapes/letters": "./src/shapes/letters.js",
         "./shapes/numbers": "./src/shapes/numbers.js",
         "./shapes/punctuation": "./src/shapes/punctuation.js",
