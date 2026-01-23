@@ -145,6 +145,7 @@ const settingSpeed = document.getElementById("setting-speed");
 const settingDensity = document.getElementById("setting-density");
 const settingMonochrome = document.getElementById("setting-monochrome");
 const settingRounded = document.getElementById("setting-rounded");
+const settingMorph = document.getElementById("setting-morph");
 
 if (settingSpeed) {
   settingSpeed.addEventListener("input", (e) => {
@@ -169,6 +170,12 @@ if (settingRounded) {
   settingRounded.addEventListener("change", (e) => {
     const val = e.target.checked;
     spinners.forEach(s => s.rounded = val);
+  });
+}
+
+if (settingMorph) {
+  settingMorph.addEventListener("change", (e) => {
+    spinners.forEach(s => s.morphStrategy = e.target.value);
   });
 }
 

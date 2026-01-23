@@ -22,7 +22,7 @@ function shapeLabel(shapeName) {
 
 class PixelSpinner extends HTMLElement {
   static get observedAttributes() {
-    return ["shape", "aria-label", "speed", "pixel-color", "background-color", "no-fade", "density", "monochrome", "rounded"];
+    return ["shape", "aria-label", "speed", "pixel-color", "background-color", "no-fade", "density", "monochrome", "rounded", "morph-strategy"];
   }
 
   // Helper for adding shapes globally to the engine
@@ -152,6 +152,10 @@ class PixelSpinner extends HTMLElement {
     if (name === "rounded") {
       this._syncRounded();
     }
+
+    if (name === "morph-strategy") {
+      this._updateMorphStrategyFromAttribute();
+    }
   }
 
   get speed() {
@@ -234,6 +238,18 @@ class PixelSpinner extends HTMLElement {
     }
   }
 
+  get morphStrategy() {
+    return this.getAttribute("morph-strategy") || "nearest";
+  }
+
+  set morphStrategy(value) {
+    if (value) {
+      this.setAttribute("morph-strategy", value);
+    } else {
+      this.removeAttribute("morph-strategy");
+    }
+  }
+
   drawShape(shapeName, options) {
     this._applyShape(shapeName, options);
   }
@@ -296,6 +312,7 @@ class PixelSpinner extends HTMLElement {
     this._updateDensityFromAttribute();
     this._syncMonochrome();
     this._syncRounded();
+    this._updateMorphStrategyFromAttribute();
   }
 
   _syncRounded() {
@@ -304,6 +321,15 @@ class PixelSpinner extends HTMLElement {
       this._container.classList.add('rounded');
     } else {
       this._container.classList.remove('rounded');
+    }
+  }
+
+  _updateMorphStrategyFromAttribute() {
+    const strategy = this.getAttribute("morph-strategy");
+    if (strategy) {
+      this._engine.setMorphStrategy(strategy);
+    } else {
+      this._engine.setMorphStrategy("nearest");
     }
   }
 

@@ -36,9 +36,10 @@ async function runScenario() {
     }
     console.log(renderGrid());
     console.log(`Pixels: ${engine.pixels.length}`);
+    verifyShapeCoverage(engine, "exclamation");
 
-    console.log("\n--- Switch to Arrow ---");
-    engine.setShape("arrow");
+    console.log("\n--- Switch to Arrow (Force Force) ---");
+    engine.setShape("arrow", { force: true });
 
     for (let i = 0; i < 50; i++) {
         time += step;
@@ -47,6 +48,7 @@ async function runScenario() {
     }
     console.log(renderGrid());
     console.log(`Pixels: ${engine.pixels.length}`);
+    verifyShapeCoverage(engine, "arrow");
 
     console.log("\n--- Switch back to Loading ---");
     engine.setShape("loading");
@@ -60,6 +62,25 @@ async function runScenario() {
     console.log(renderGrid());
     console.log(`Pixels: ${engine.pixels.length}`);
 
+    console.log("\n--- Switch Strategy to Scanline ---");
+    engine.setMorphStrategy("scanline");
+
+    console.log("\n--- Switch to Heart (Scanline) ---");
+    engine.setShape("heart");
+    time = 2000;
+    // Scanline might take longer due to delay
+    for (let i = 0; i < 80; i++) {
+        time += step;
+        engine.tick(time);
+        if (engine._tasks.length === 0) break;
+    }
+    console.log(renderGrid());
+    console.log(`Pixels: ${engine.pixels.length}`);
+    verifyShapeCoverage(engine, "heart");
+
+    console.log("\n--- Switch Strategy back to Nearest ---");
+    engine.setMorphStrategy("nearest");
+
     console.log("\n--- Clear ---");
     engine.clear();
     for (let i = 0; i < 50; i++) {
@@ -68,6 +89,26 @@ async function runScenario() {
     }
     console.log(renderGrid());
     console.log(`Pixels: ${engine.pixels.length}`);
+    // Verify coverage
+    verifyShapeCoverage(engine, "empty");
+}
+
+function verifyShapeCoverage(engine, shapeName) {
+    const target = engine.constructor.SHAPES[shapeName] || [];
+    const pixelSet = new Set(engine.pixels.map(p => `${p.x},${p.y}`));
+
+    let missing = 0;
+    for (const t of target) {
+        if (!pixelSet.has(`${t.x},${t.y}`)) {
+            missing++;
+        }
+    }
+
+    console.log(`[Verify] Shape: ${shapeName}, Pixels: ${engine.pixels.length}, TargetSize: ${target.length}, Missing: ${missing}`);
+
+    // Also check for zombies (pixels not in target)?
+    // In strict match, pixels.length should equal target.length (unless transition anim is weird)
+    // But verify missing is key.
 }
 
 runScenario();

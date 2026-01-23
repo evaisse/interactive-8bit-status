@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neo-Retro Design System</title>
+    <link rel="stylesheet" href="design.css">
+</head>
+<body>
+
+    <div class="nr-container">
+        
+        <!-- Header -->
+        <header class="nr-section">
+            <h1>Neo-Retro UI System</h1>
+            <p class="nr-text-terminal">> SYSTEM_READY... <span class="blink">_</span></p>
+            <p>A dimensional pixel-art design language for modern retro interfaces.</p>
+        </header>
+
+        <hr style="border: 2px solid var(--nr-bg-panel); margin-bottom: 4rem;">
+
+        <!-- 1. Color Palette -->
+        <section class="nr-section">
+            <h2>01. Color Palette</h2>
+            <div class="nr-grid-col-3">
+                <div class="nr-card">
+                    <div style="height: 60px; background: var(--nr-cyan); margin-bottom: 1rem; border: 2px solid #fff;"></div>
+                    <code style="color: var(--nr-bg-light)">--nr-cyan</code>
+                    <p style="margin: 0.5rem 0 0; font-size: 0.8rem;">#00F0FF</p>
+                </div>
+                <div class="nr-card">
+                    <div style="height: 60px; background: var(--nr-purple); margin-bottom: 1rem; border: 2px solid #fff;"></div>
+                    <code style="color: var(--nr-bg-light)">--nr-purple</code>
+                    <p style="margin: 0.5rem 0 0; font-size: 0.8rem;">#7000FF</p>
+                </div>
+                <div class="nr-card">
+                    <div style="height: 60px; background: var(--nr-pink); margin-bottom: 1rem; border: 2px solid #fff;"></div>
+                    <code style="color: var(--nr-bg-light)">--nr-pink</code>
+                    <p style="margin: 0.5rem 0 0; font-size: 0.8rem;">#FF006E</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Typography -->
+        <section class="nr-section">
+            <h2>02. Typography</h2>
+            <div class="nr-card">
+                <h1>H1. Pixel Header</h1>
+                <h2>H2. Sub Header</h2>
+                <h3>H3. Section Title</h3>
+                <p class="nr-text-mono">Body Text (Space Mono). The quick brown fox jumps over the lazy dog. 0123456789</p>
+                <p class="nr-text-terminal">Terminal Text (VT323). System initialization complete.</p>
+            </div>
+        </section>
+
+        <!-- 3. Components -->
+        <section class="nr-section">
+            <h2>03. Components</h2>
+            
+            <div class="nr-grid-col-3">
+                <!-- Buttons -->
+                <div>
+                    <h3 class="mb-4">Buttons</h3>
+                    <div style="display: flex; flex-direction: column; gap: 1rem; align-items: flex-start;">
+                        <button class="nr-btn">Primary Action</button>
+                        <button class="nr-btn nr-btn--cyan">Secondary</button>
+                        <button class="nr-btn nr-btn--pink">Danger Zone</button>
+                    </div>
+                </div>
+
+                <!-- Inputs -->
+                <div>
+                    <h3 class="mb-4">Inputs</h3>
+                    <div style="display: flex; flex-direction: column; gap: 1rem;">
+                        <input type="text" class="nr-input" placeholder="Enter Username...">
+                        <input type="password" class="nr-input" placeholder="Password">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Interactive Card Demo -->
+        <section class="nr-section">
+            <h2>04. Layout Example</h2>
+            
+            <div class="nr-card nr-card--light" style="max-width: 600px; margin: 0 auto; text-align: center;">
+                <div style="font-size: 4rem; margin-bottom: 1rem;">👾</div>
+                <h3 style="color: var(--nr-bg-main); text-shadow: 2px 2px 0px #ccc;">Deploy to Production?</h3>
+                <p style="color: var(--nr-bg-main); margin-bottom: 2rem;">
+                    You are about to deploy version <strong>v2.0.4</strong> to the main branch. This cannot be undone.
+                </p>
+                
+                <div style="display: flex; gap: 1rem; justify-content: center;">
+                    <button class="nr-btn nr-btn--pink" style="border-color: var(--nr-bg-main); color: var(--nr-bg-main);">ABORT</button>
+                    <button class="nr-btn nr-btn--cyan" style="border-color: var(--nr-bg-main); color: var(--nr-bg-main);">CONFIRM</button>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <style>
+        .blink { animation: blinker 1s linear infinite; }
+        @keyframes blinker { 50% { opacity: 0; } }
+    </style>
+</body>
+</html>

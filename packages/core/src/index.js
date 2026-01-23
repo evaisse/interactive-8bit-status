@@ -2,6 +2,10 @@ const GRID_SIZE = 16;
 const DEFAULT_STEP_MS = 40;
 const FADE_MS = 200; // Used for logical duration of fade out in engine if needed, or just status
 
+import { NearestNeighborMorph } from './morphs/NearestNeighborMorph.js';
+import { LineByLineMorph } from './morphs/LineByLineMorph.js';
+import { StrictElectionMorph } from './morphs/StrictElectionMorph.js';
+
 // --- Geometry Helpers ---
 
 function keyFromCoord(x, y) {
@@ -237,6 +241,15 @@ class PixelSwarmEngine {
         this._idleTimer = null;
         this._onIdleTick = this._onIdleTick.bind(this);
 
+
+
+        this._morphStrategy = new StrictElectionMorph();
+        this._strategies = {
+            "nearest": new NearestNeighborMorph(),
+            "scanline": new LineByLineMorph(),
+            "strict": new StrictElectionMorph(),
+        };
+
         // Status callbacks (optional, can be polled too)
         this.onStateChange = null;
     }
@@ -345,6 +358,22 @@ class PixelSwarmEngine {
 
     clear() {
         this.setShape("empty", { force: true });
+    }
+
+    setMorphStrategy(name) {
+        if (this._strategies[name]) {
+            this._morphStrategy = this._strategies[name];
+        } else {
+            console.warn(`Unknown strategy: ${name}`);
+        }
+    }
+
+    setMorphStrategy(name) {
+        if (this._strategies[name]) {
+            this._morphStrategy = this._strategies[name];
+        } else {
+            console.warn(`Unknown strategy: ${name}`);
+        }
     }
 
     setShape(shapeName, options = {}) {
@@ -492,6 +521,28 @@ class PixelSwarmEngine {
     }
 
     _startTransition(shapeName, noFade = false) {
+        const target = shapeName === 'empty' ? [] : (SHAPES[shapeName] || []);
+
+        // Prepare Engine Interface for Strategy
+        const engineInterface = {
+            gridSize: GRID_SIZE,
+            keyFromCoord: keyFromCoord,
+            manhattan: manhattan,
+            buildPath: buildPath,
+            findNearestEdge: this._findNearestEdge.bind(this),
+            createPixel: this._createPixel.bind(this),
+            removePixel: this._removePixel.bind(this),
+        };
+
+        const currentPixels = Array.from(this._pixels.values());
+
+        // Delegate to strategy
+        const tasks = this._morphStrategy.computeTasks(currentPixels, target, engineInterface);
+
+        this._tasks = tasks;
+    }
+
+    _startTransitionLegacy(shapeName, noFade = false) {
         const target = shapeName === 'empty' ? [] : (SHAPES[shapeName] || []);
 
         const currentPixels = Array.from(this._pixels.values());

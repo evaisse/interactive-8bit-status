@@ -1,0 +1,219 @@
+/* Neo-Retro Design System Implementation v2 */
+
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=VT323&display=swap');
+
+:root {
+  /* --- Palette (Muted/Pastel) --- */
+  
+  /* Surfaces */
+  --nr-bg-main: #173318; /* Deep Green (User Request) */
+  --nr-bg-card: #f0f5f0; /* Slight Greenish White tint for harmony */
+  --nr-bg-dark-panel: #0f2210;
+  
+  /* Accents */
+  --nr-violet: #8a4fd1;
+  --nr-cyan: #6bcfe0;
+  --nr-pink: #f08cae;
+  --nr-yellow: #e6b800;
+  
+  /* Text */
+  --nr-text-main: #0f2210;
+  --nr-text-inverse: #ffffff;
+  
+  /* Borders & Shadows */
+  --nr-border-color: #ffffff;
+  /* Shadow adjusted for green bg compatibility */
+  --nr-shadow-color: #081208; 
+  
+  /* Fonts */
+  --nr-font-header: 'Press Start 2P', cursive;
+  --nr-font-mono: 'Space Mono', monospace;
+  --nr-font-terminal: 'VT323', monospace;
+}
+
+/* --- Global Reset & Base --- */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--nr-bg-main);
+  color: var(--nr-text-inverse);
+  font-family: var(--nr-font-mono);
+  min-height: 100vh;
+  
+  /* Grid Removed as requested */
+  background-image: none;
+}
+
+/* --- Typography --- */
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--nr-font-header);
+  text-transform: uppercase;
+  line-height: 1.4;
+  margin-top: 0;
+  color: var(--nr-text-inverse);
+  text-shadow: 4px 4px 0px #3d2c5e;
+}
+
+h1 { font-size: 2rem; color: var(--nr-pink); }
+h2 { font-size: 1.5rem; color: var(--nr-cyan); }
+h3 { font-size: 1.2rem; color: var(--nr-yellow); }
+
+p {
+  line-height: 1.6;
+  font-size: 1rem;
+}
+
+code {
+  font-family: var(--nr-font-mono);
+  background: var(--nr-bg-dark-panel);
+  padding: 0.2em 0.4em;
+  color: var(--nr-pink);
+  border: 1px solid var(--nr-violet);
+}
+
+/* --- Layout Wrappers --- */
+
+.nr-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 4rem 2rem;
+}
+
+.nr-section {
+  margin-bottom: 4rem;
+}
+
+.nr-grid-col-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 3rem; 
+}
+
+/* --- Components --- */
+
+/* 1. Cards with Dithered Shadows */
+.nr-card {
+  position: relative;
+  color: var(--nr-text-main);
+  border: 4px solid var(--nr-border-color);
+  background-color: var(--nr-bg-card);
+  padding: 2rem;
+  transition: none; 
+}
+
+/* Dithered Shadow Logic */
+.nr-card::after, .nr-btn::after {
+  content: "";
+  position: absolute;
+  top: 12px; /* Increased offset for visibility */
+  left: 12px;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  /* Checkerboard Pattern */
+  background-image: repeating-conic-gradient(
+      var(--nr-shadow-color) 0% 25%, 
+      transparent 0% 50%
+    );
+  background-size: 4px 4px;
+}
+
+/* Dark variant */
+.nr-card--dark {
+  background-color: var(--nr-bg-dark-panel);
+  color: var(--nr-text-inverse);
+  border-color: var(--nr-violet);
+}
+
+/* 2. Buttons */
+.nr-btn {
+  display: inline-block;
+  font-family: var(--nr-font-mono);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 1rem;
+  text-decoration: none;
+  
+  padding: 1rem 2rem;
+  cursor: pointer;
+  border: 4px solid var(--nr-border-color);
+  background-color: var(--nr-violet);
+  color: var(--nr-text-inverse);
+  
+  position: relative;
+  transition: transform 0.0s; /* Instant */
+}
+
+.nr-btn:hover {
+  background-color: var(--nr-pink);
+  transform: translate(-2px, -2px);
+  /* On move l'ombre pour qu'elle reste "fixe" ou on déplace le bouton ? 
+     En pixel art rigide, souvent on ne bouge QUE le bouton, l'ombre reste au sol.
+     Si on bouge le bouton diag-haut-gauche, l'ombre doit s'étendre visuellement.
+     Ici simplifions : on déplace le bouton.
+     Pour l'ombre (::after), elle est relative au bouton, donc elle bouge AVEC.
+     Il faudrait compenser le ::after.
+   */
+}
+
+.nr-btn:hover::after {
+   /* Compensate movement to make shadow look anchored, 
+      or just let it move for "floating" effect. 
+      Let's augment the offset for "pop" effect. */
+   top: 10px;
+   left: 10px;
+}
+
+.nr-btn:active {
+  transform: translate(4px, 4px);
+}
+
+.nr-btn:active::after {
+  top: 4px;
+  left: 4px; /* Shadow shrinks as button presses down */
+}
+
+/* Variants */
+.nr-btn--cyan {
+  background-color: var(--nr-cyan);
+  color: var(--nr-text-main);
+  border-color: var(--nr-text-main);
+}
+
+/* 3. Inputs */
+.nr-input {
+  width: 100%;
+  padding: 1rem;
+  font-family: var(--nr-font-mono);
+  font-size: 1rem;
+  background-color: var(--nr-bg-main);
+  border: 2px solid var(--nr-violet);
+  color: var(--nr-cyan);
+  outline: none;
+  box-shadow: 4px 4px 0px 0px rgba(0,0,0,0.5); /* Simple solid shadow for input depth */
+}
+
+.nr-input:focus {
+  border-color: var(--nr-yellow);
+  background-color: #000;
+}
+
+/* --- Utilities --- */
+
+.nr-text-mono { font-family: var(--nr-font-mono); }
+.nr-text-pixel { font-family: var(--nr-font-header); }
+.nr-text-terminal { font-family: var(--nr-font-terminal); font-size: 1.4rem; }
+
+.mb-4 { margin-bottom: 2rem; }
+.mt-4 { margin-top: 2rem; }
+
+/* Pixel Rendering Helper */
+img, canvas, .pixel-perfect {
+  image-rendering: pixelated; 
+  image-rendering: crisp-edges;
+}
