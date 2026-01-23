@@ -69,6 +69,72 @@ function setActiveShape(shape) {
   }
 })();
 
+/* Catalog Loader */
+const btnLoadCatalog = document.getElementById("btn-load-catalog");
+if (btnLoadCatalog) {
+  btnLoadCatalog.addEventListener("click", async () => {
+    try {
+      const { Catalog } = await import("@interactive-8bit/core/catalog");
+      if (!Catalog) throw new Error("Catalog export missing");
+
+      const { PixelSpinner } = await import("../src/index.js");
+
+      // Add shapes to engine
+      Object.entries(Catalog).forEach(([name, data]) => {
+        PixelSpinner.addShape(name, data);
+      });
+
+      // Append buttons if not exists
+      const container = document.querySelector(".controls");
+      if (container) {
+        // Clear existing except defaults? No, just append.
+        // Or create a new "Catalog" section?
+        // Let's create a new section for them to avoid cluttering the main one too much
+        // or just append them.
+
+        // Let's use the 'saved-shapes-list' container or a new one?
+        // Let's use a new one or append to savedList.
+        // Actually, let's create a collapsible section or just a big list.
+
+        const catalogContainer = document.createElement("div");
+        catalogContainer.className = "controls";
+        catalogContainer.style.marginTop = "1rem";
+        catalogContainer.style.borderTop = "1px solid #eee";
+        catalogContainer.style.paddingTop = "1rem";
+        catalogContainer.setAttribute("aria-label", "Catalog Shapes");
+
+        // Sort keys
+        const keys = Object.keys(Catalog).sort();
+
+        keys.forEach(key => {
+          // Skip if already present in main controls?
+          if (document.querySelector(`[data-shape="${key}"]`)) return;
+
+          const btn = document.createElement("button");
+          btn.textContent = key;
+          btn.dataset.shape = key;
+          btn.addEventListener("click", () => setActiveShape(key));
+          catalogContainer.appendChild(btn);
+        });
+
+        container.parentNode.insertBefore(catalogContainer, container.nextSibling);
+
+        // Update buttons list global
+        const newBtns = Array.from(catalogContainer.querySelectorAll("button"));
+        buttons.push(...newBtns);
+
+        alert(`Loaded ${keys.length} shapes from Catalog.`);
+        btnLoadCatalog.disabled = true;
+        btnLoadCatalog.textContent = "Catalog Loaded";
+      }
+
+    } catch (err) {
+      console.error(err);
+      alert("Failed to load catalog: " + err.message);
+    }
+  });
+}
+
 /* Editor Module */
 
 const editorGrid = document.getElementById("editor-grid");

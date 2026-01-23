@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Emoji Shape Generator</title>
+    <style>
+        body { font-family: monospace; padding: 20px; background: #eee; }
+        .container { display: flex; gap: 20px; }
+        .preview { 
+            border: 1px solid #ccc; 
+            background: white; 
+            padding: 10px;
+        }
+        canvas { 
+            border: 1px solid red; 
+            image-rendering: pixelated; 
+            width: 128px; height: 128px; /* Zoomed view */
+        }
+        textarea { width: 100%; height: 200px; font-family: monospace; }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(16, 1fr);
+            gap: 1px;
+            background: #ccc;
+            width: 256px;
+            height: 256px;
+        }
+        .cell {
+            background: white;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+    <h1>Emoji Generator</h1>
+    
+    <div class="controls">
+        <label>Input Emojis (char): <input type="text" id="inputEmoji" value="😀" size="5"></label>
+        <button id="btnGenerate">Generate</button>
+        <label>Threshold (Alpha): <input type="number" id="threshold" value="50" min="0" max="255"></label>
+    </div>
+
+    <div class="container">
+        <div class="preview">
+            <h3>Canvas (16x16)</h3>
+            <canvas id="canvas" width="16" height="16"></canvas>
+        </div>
+        
+        <div class="preview">
+             <h3>Preview Grid</h3>
+             <div id="gridPreview" class="grid"></div>
+        </div>
+    </div>
+
+    <h3>Output JSON</h3>
+    <textarea id="output"></textarea>
+    
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const gridPreview = document.getElementById('gridPreview');
+        const output = document.getElementById('output');
+        const inputEmoji = document.getElementById('inputEmoji');
+
+        // Init Grid
+        for(let i=0; i<256; i++) {
+            const d = document.createElement('div');
+            d.className = 'cell';
+            gridPreview.appendChild(d);
+        }
+        const cells = gridPreview.children;
+
+        document.getElementById('btnGenerate').addEventListener('click', () => {
+            const char = inputEmoji.value.trim();
+            if (!char) return;
+            processEmoji(char);
+        });
+
+        function processEmoji(char) {
+            ctx.clearRect(0,0,16,16);
+            
+            // Draw Emoji
+            ctx.font = '14px serif'; // standard system emoji font
+            ctx.textBaseline = 'middle';
+            ctx.textAlign = 'center';
+            
+            // Adjust offset manually if needed. Center of 16x16 is 8,8
+            // 14px font size seems appropriate for 16px box to avoid clipping but fill it.
+            // Some systems might need tweaking.
+            ctx.fillText(char, 8, 9); 
+            
+            const imageData = ctx.getImageData(0,0,16,16);
+            const data = imageData.data;
+            const coords = [];
+            const threshold = Number(document.getElementById('threshold').value);
+
+            for (let y=0; y<16; y++) {
+                for (let x=0; x<16; x++) {
+                    const idx = (y * 16 + x) * 4;
+                    const r = data[idx];
+                    const g = data[idx+1];
+                    const b = data[idx+2];
+                    const a = data[idx+3];
+
+                    const cell = cells[y*16+x];
+                    
+                    if (a > threshold) {
+                        // Keep pixel
+                        const hex = rgbToHex(r,g,b);
+                        coords.push({ x, y, c: hex });
+                        
+                        cell.style.backgroundColor = hex;
+                        // Opacity simulation
+                        cell.style.opacity = a / 255;
+                    } else {
+                        cell.style.backgroundColor = 'white';
+                        cell.style.opacity = 1;
+                    }
+                }
+            }
+
+            // Output format
+            // We use compact layout or just the array
+            output.value = JSON.stringify(coords);
+        }
+
+        function rgbToHex(r, g, b) {
+            return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+        }
+        
+        // Initial run
+        processEmoji(inputEmoji.value);
+
+    </script>
+</body>
+</html>
