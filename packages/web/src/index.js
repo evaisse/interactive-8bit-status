@@ -234,8 +234,8 @@ class PixelSpinner extends HTMLElement {
     }
   }
 
-  drawShape(shapeName) {
-    this._applyShape(shapeName);
+  drawShape(shapeName, options) {
+    this._applyShape(shapeName, options);
   }
 
   _render() {
@@ -365,7 +365,7 @@ class PixelSpinner extends HTMLElement {
     }
   }
 
-  _applyShape(shapeName) {
+  _applyShape(shapeName, options = {}) {
     if (!this._container) {
       this._pendingShape = shapeName;
       return;
@@ -373,7 +373,8 @@ class PixelSpinner extends HTMLElement {
 
     this._engine.setShape(shapeName, {
       reduceMotion: this._reduceMotion,
-      noFade: this.noFade
+      noFade: this.noFade,
+      ...options
     });
     this._syncAriaLabel();
     this._ensureAnimation();

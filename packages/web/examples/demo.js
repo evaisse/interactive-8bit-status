@@ -172,6 +172,131 @@ if (settingRounded) {
   });
 }
 
+
+const settingBg = document.getElementById("setting-bg");
+const savedList = document.getElementById("saved-shapes-list");
+const btnSave = document.getElementById("editor-save");
+
+// --- Background Color ---
+if (settingBg) {
+  settingBg.addEventListener("input", (e) => {
+    document.body.style.setProperty("--bg", e.target.value);
+    // Also update spinner bg if desired, or let it be transparent/derived? 
+    // The simple demo uses --bg for body. 
+    // We might want to sync it to spinner background-color too if we want opacity effect?
+    // Let's just set the CSS var as requested.
+    spinners.forEach(s => s.backgroundColor = e.target.value);
+  });
+}
+
+// --- Persistence ---
+
+function getSavedShapes() {
+  try {
+    return JSON.parse(localStorage.getItem("pixel-spinner-shapes") || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function saveShape(name, coords) {
+  const shapes = getSavedShapes();
+  shapes[name] = coords;
+  localStorage.setItem("pixel-spinner-shapes", JSON.stringify(shapes));
+  renderSavedShapes();
+}
+
+function renderSavedShapes() {
+  if (!savedList) return;
+  const shapes = getSavedShapes();
+  savedList.innerHTML = "";
+
+  // Add header or clear if empty
+  if (Object.keys(shapes).length === 0) {
+    savedList.style.display = 'none';
+    return;
+  }
+  savedList.style.display = 'flex';
+
+  Object.keys(shapes).forEach(name => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = name;
+    btn.dataset.shape = `custom:${name}`;
+
+    btn.addEventListener("click", () => {
+      // Load custom shape coordinates
+      const coords = shapes[name];
+      applyNamedCustomShape(name, coords);
+    });
+
+    // Delete on right click
+    btn.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      if (confirm(`Delete shape "${name}"?`)) {
+        const s = getSavedShapes();
+        delete s[name];
+        localStorage.setItem("pixel-spinner-shapes", JSON.stringify(s));
+        renderSavedShapes();
+      }
+    });
+
+    savedList.appendChild(btn);
+  });
+}
+
+async function applyNamedCustomShape(name, coords) {
+  try {
+    const module = await import("../src/index.js");
+    const PixelSpinner = module.PixelSpinner;
+
+    // Register with unique name or reuse 'custom' with forced update?
+    // Using a unique name allows caching but 'custom' is easier to manage as a single slot.
+    // Let's use 'custom' but update it. 
+    // ACTUALLY, if we use real names, we can have multiple custom shapes!
+
+    // Check if we can register dynamic names?
+    // The engine stores shapes globally in SHAPES.
+    // So if we name it "user-foo", we can switch to it.
+
+    const regName = `user-${name}`;
+    PixelSpinner.addShape(regName, coords);
+    setActiveShape(regName);
+
+    // Update buttons state
+    const allButtons = [...document.querySelectorAll('[data-shape]'), ...savedList.querySelectorAll('button')];
+    allButtons.forEach(btn => {
+      const isActive = (btn.dataset.shape === `custom:${name}`) || (btn.dataset.shape === regName);
+      btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+    });
+
+    if (statusLine) {
+      statusLine.textContent = `Current shape: ${name}`;
+    }
+
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+// Wire Save Button
+if (btnSave) {
+  btnSave.addEventListener("click", () => {
+    const coords = generateCoordsFromGrid();
+    if (coords.length === 0) {
+      alert("Draw something first!");
+      return;
+    }
+    const name = prompt("Name this pattern:");
+    if (name) {
+      saveShape(name, coords);
+    }
+  });
+}
+
+// Initial Render
+renderSavedShapes();
+
 function generateCoordsFromGrid() {
   const cells = Array.from(editorGrid.querySelectorAll(".cell"));
   const coords = [];
@@ -200,11 +325,27 @@ async function applyCustomShape() {
     const PixelSpinner = module.PixelSpinner;
 
     // Use coordinate based API
+    // BUG FIX: Pass force: true options via a hack or update registration?
+    // PixelSpinner.addShape doesn't take options, it just registers data.
+    // The setShape call takes options.
+    // We update the shape data for "custom".
     PixelSpinner.addShape("custom", coords);
-    setActiveShape("custom");
+
+    // Now switch to it. Pass force: true to ensure rerender even if already "custom"
+    // We need to implement drawShape(name, options) on the element.
+    primarySpinner.drawShape("custom", { force: true });
+
+    // We also need to update other spinners if any?
+    spinners.forEach(s => {
+      if (s !== primarySpinner) s.drawShape("custom", { force: true });
+    });
 
     // Deselect other buttons
     buttons.forEach(btn => btn.setAttribute("aria-pressed", "false"));
+    // Deselect saved list
+    if (savedList) {
+      Array.from(savedList.children).forEach(b => b.setAttribute("aria-pressed", "false"));
+    }
 
     if (statusLine) {
       statusLine.textContent = "Current shape: Custom Pattern";
@@ -219,3 +360,4 @@ async function applyCustomShape() {
 if (editorGrid) {
   initEditor();
 }
+
