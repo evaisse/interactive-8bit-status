@@ -246,18 +246,29 @@ class PixelSwarmEngine {
 
     /**
      * @param {string} name 
-     * @param {string[] | Array<{x:number, y:number, c?:number}>} source 
+     * @param {string[] | Array<{x:number, y:number, c?:number}> | Array<[number, number, number?]>} source 
      */
     static addShape(name, source) {
         const key = String(name).trim().toLowerCase();
         let coords;
 
-        if (Array.isArray(source) && typeof source[0] === 'string') {
-            coords = buildShapeFromAscii(source);
+        if (Array.isArray(source) && source.length > 0) {
+            const first = source[0];
+
+            if (typeof first === 'string') {
+                // ASCII art format ["####", "....", ...]
+                coords = buildShapeFromAscii(source);
+            } else if (Array.isArray(first)) {
+                // Compact tuple format [[x, y, c?], ...]
+                coords = source.map(p => ({ x: Number(p[0]), y: Number(p[1]), c: p[2] }));
+            } else if (typeof first === 'object') {
+                // Object format [{x, y, c?}, ...]
+                coords = source.map(p => ({ x: Number(p.x), y: Number(p.y), c: p.c }));
+            } else {
+                coords = [];
+            }
         } else {
-            // Assume coordinate list
-            // Ensure we clone and keep only safe props
-            coords = source.map(p => ({ x: Number(p.x), y: Number(p.y), c: p.c }));
+            coords = [];
         }
 
         SHAPES[key] = coords;
@@ -274,7 +285,15 @@ class PixelSwarmEngine {
     }
 
     set speed(ms) {
-        this._stepMs = ms > 0 ? ms : DEFAULT_STEP_MS;
+        const newVal = ms > 0 ? ms : DEFAULT_STEP_MS;
+        if (this._stepMs !== newVal) {
+            this._stepMs = newVal;
+            // If idle is running, restart it to pick up new speed
+            if (this._idleTimer) {
+                this._stopIdle();
+                this._startIdle();
+            }
+        }
     }
 
     get density() {

@@ -394,9 +394,20 @@ const copyCodeBtn = document.getElementById("copy-code");
 function updateCodeOutput(coords, shapeName = "myShape") {
   if (!shapeCodeEl) return;
 
-  // Format as JS
-  const formatted = JSON.stringify(coords, null, 2);
-  const code = `// Shape: ${shapeName}
+  // Convert to compact tuple format: [x, y] or [x, y, c] if color present
+  const tuples = coords.map(p => {
+    if (p.c !== undefined && p.c !== null) {
+      return [p.x, p.y, p.c];
+    }
+    return [p.x, p.y];
+  });
+
+  // Format as JS - compact single line for small shapes, multi for large
+  const formatted = tuples.length <= 10
+    ? JSON.stringify(tuples)
+    : JSON.stringify(tuples, null, 2);
+
+  const code = `// Shape: ${shapeName} (${tuples.length} pixels)
 // Usage: PixelSpinner.addShape("${shapeName.toLowerCase()}", coords);
 const coords = ${formatted};`;
 
