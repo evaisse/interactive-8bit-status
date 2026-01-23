@@ -156,6 +156,7 @@ class PixelSwarmEngine {
         this._stepMs = DEFAULT_STEP_MS;
         this._lastStepTime = 0;
         this._shape = "loading";
+        this._density = 0.18; // Default density
         this._idleTimer = null;
         this._onIdleTick = this._onIdleTick.bind(this);
 
@@ -197,6 +198,14 @@ class PixelSwarmEngine {
 
     set speed(ms) {
         this._stepMs = ms > 0 ? ms : DEFAULT_STEP_MS;
+    }
+
+    get density() {
+        return this._density;
+    }
+
+    set density(val) {
+        this._density = Math.max(0, Math.min(1, Number(val) || 0.18));
     }
 
     // --- Public API ---
@@ -302,7 +311,7 @@ class PixelSwarmEngine {
         // Idle logic replicate
         const total = GRID_SIZE * GRID_SIZE;
         const currentFill = this._pixels.size / total;
-        const targetFill = 0.18;
+        const targetFill = this._density;
         const shouldAdd = currentFill < targetFill ? true : (currentFill > targetFill ? false : Math.random() > 0.5);
 
         const changes = 4;

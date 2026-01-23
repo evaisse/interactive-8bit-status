@@ -128,6 +128,7 @@ function toggleCell(cell, isActive) {
   }
 }
 
+
 const chkNoFade = document.getElementById("chk-no-fade");
 
 if (chkNoFade) {
@@ -136,6 +137,38 @@ if (chkNoFade) {
     spinners.forEach(s => {
       s.noFade = noFade;
     });
+  });
+}
+
+/* Settings Wiring */
+const settingSpeed = document.getElementById("setting-speed");
+const settingDensity = document.getElementById("setting-density");
+const settingMonochrome = document.getElementById("setting-monochrome");
+const settingRounded = document.getElementById("setting-rounded");
+
+if (settingSpeed) {
+  settingSpeed.addEventListener("input", (e) => {
+    spinners.forEach(s => s.speed = e.target.value);
+  });
+}
+
+if (settingDensity) {
+  settingDensity.addEventListener("input", (e) => {
+    spinners.forEach(s => s.density = e.target.value);
+  });
+}
+
+if (settingMonochrome) {
+  settingMonochrome.addEventListener("change", (e) => {
+    const val = e.target.checked;
+    spinners.forEach(s => s.monochrome = val);
+  });
+}
+
+if (settingRounded) {
+  settingRounded.addEventListener("change", (e) => {
+    const val = e.target.checked;
+    spinners.forEach(s => s.rounded = val);
   });
 }
 

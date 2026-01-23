@@ -22,7 +22,7 @@ function shapeLabel(shapeName) {
 
 class PixelSpinner extends HTMLElement {
   static get observedAttributes() {
-    return ["shape", "aria-label", "speed", "pixel-color", "background-color", "no-fade"];
+    return ["shape", "aria-label", "speed", "pixel-color", "background-color", "no-fade", "density", "monochrome", "rounded"];
   }
 
   // Helper for adding shapes globally to the engine
@@ -140,6 +140,18 @@ class PixelSpinner extends HTMLElement {
     if (name === "no-fade") {
       this._syncNoFade();
     }
+
+    if (name === "density") {
+      this._updateDensityFromAttribute();
+    }
+
+    if (name === "monochrome") {
+      this._syncMonochrome();
+    }
+
+    if (name === "rounded") {
+      this._syncRounded();
+    }
   }
 
   get speed() {
@@ -190,6 +202,38 @@ class PixelSpinner extends HTMLElement {
     }
   }
 
+  get density() {
+    return this._engine.density;
+  }
+
+  set density(value) {
+    this.setAttribute('density', String(value));
+  }
+
+  get monochrome() {
+    return this.hasAttribute('monochrome');
+  }
+
+  set monochrome(value) {
+    if (value) {
+      this.setAttribute('monochrome', '');
+    } else {
+      this.removeAttribute('monochrome');
+    }
+  }
+
+  get rounded() {
+    return this.hasAttribute('rounded');
+  }
+
+  set rounded(value) {
+    if (value) {
+      this.setAttribute('rounded', '');
+    } else {
+      this.removeAttribute('rounded');
+    }
+  }
+
   drawShape(shapeName) {
     this._applyShape(shapeName);
   }
@@ -230,6 +274,10 @@ class PixelSpinner extends HTMLElement {
       .container.no-fade .pixel {
           transition: none !important;
       }
+
+      .container.rounded .pixel {
+          border-radius: 50%;
+      }
     `;
 
     this._container = document.createElement("div");
@@ -243,7 +291,32 @@ class PixelSpinner extends HTMLElement {
   _syncAppearanceFromAttributes() {
     this._updateSpeedFromAttribute();
     this._syncColorsFromAttributes();
+    this._syncColorsFromAttributes();
     this._syncNoFade();
+    this._updateDensityFromAttribute();
+    this._syncMonochrome();
+    this._syncRounded();
+  }
+
+  _syncRounded() {
+    if (!this._container) return;
+    if (this.hasAttribute('rounded')) {
+      this._container.classList.add('rounded');
+    } else {
+      this._container.classList.remove('rounded');
+    }
+  }
+
+  _syncMonochrome() {
+    // Re-run syncDom to strip/restore colors
+    this._syncDom();
+  }
+
+  _updateDensityFromAttribute() {
+    const raw = this.getAttribute("density");
+    if (raw !== null) {
+      this._engine.density = raw;
+    }
   }
 
   _syncNoFade() {
@@ -325,6 +398,7 @@ class PixelSpinner extends HTMLElement {
   _syncDom() {
     const pixels = this._engine.pixels; // Array of { id, x, y, opacity }
     const engineIds = new Set();
+    const isMonochrome = this.hasAttribute('monochrome');
 
     // Update or Create
     for (const p of pixels) {
@@ -341,7 +415,6 @@ class PixelSpinner extends HTMLElement {
       }
 
       // Update Opacity
-      // Optimization: only touch DOM if changed
       if (domNode.style.opacity !== String(p.opacity)) {
         domNode.style.opacity = String(p.opacity);
       }
@@ -358,18 +431,10 @@ class PixelSpinner extends HTMLElement {
       }
 
       // Update Color
-      if (p.c !== undefined) {
-        // If p.c is a number, we might map it to a palette later. 
-        // For now, assume it's a color string if provided, or ignore if number/invalid?
-        // User said "code 8bit couleur optionel". 
-        // Let's assume for this specific refactor we just pass it through if it's a string, 
-        // or we don't implement the palette lookup yet since we don't have one.
-        // Let's just store it in a data attribute for now or style if valid.
-        // If I write: style.background = p.c
-        if (typeof p.c === 'string') {
-          if (domNode.style.background !== p.c) {
-            domNode.style.background = p.c;
-          }
+      // Only apply color if NOT monochrome
+      if (!isMonochrome && p.c !== undefined && typeof p.c === 'string') {
+        if (domNode.style.background !== p.c) {
+          domNode.style.background = p.c;
         }
       } else {
         if (domNode.style.background) {
