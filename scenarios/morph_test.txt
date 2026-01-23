@@ -1,0 +1,26 @@
+SHAPE_DEF box
+######
+##..##
+##..##
+######
+
+SHAPE_DEF dot
+......
+..##..
+..##..
+......
+
+# Start with Box instant
+SET_SHAPE box
+WAIT 2
+
+# Morph to Dot (simulated)
+MORPH dot
+RENDER 10
+
+# Morph back to Box
+MORPH box
+RENDER 10
+
+# Wait idle
+WAIT 10

@@ -6,6 +6,8 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace=@interactive-8bit/web",
-    "test": "npm test --workspaces"
+    "test": "npm test --workspaces",
+    "test:morph": "node scripts/verify-morph.js",
+    "test:scenarios": "node scripts/test-scenarios.js"
   }
 }
