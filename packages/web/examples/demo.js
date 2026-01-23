@@ -280,17 +280,42 @@ async function applyNamedCustomShape(name, coords) {
 }
 
 // Wire Save Button
-if (btnSave) {
+const shapeNameInput = document.getElementById("shape-name");
+
+if (btnSave && shapeNameInput) {
   btnSave.addEventListener("click", () => {
     const coords = generateCoordsFromGrid();
     if (coords.length === 0) {
       alert("Draw something first!");
       return;
     }
-    const name = prompt("Name this pattern:");
-    if (name) {
-      saveShape(name, coords);
+
+    // Get and validate name
+    const rawName = shapeNameInput.value.trim();
+    if (!rawName) {
+      alert("Please enter a name for your shape.");
+      shapeNameInput.focus();
+      return;
     }
+
+    // Normalize to uppercase
+    const name = rawName.toUpperCase();
+
+    // Check uniqueness
+    const existing = getSavedShapes();
+    if (existing[name]) {
+      alert(`A shape named "${name}" already exists. Choose a different name.`);
+      shapeNameInput.focus();
+      shapeNameInput.select();
+      return;
+    }
+
+    // Save
+    saveShape(name, coords);
+    shapeNameInput.value = "";
+
+    // Feedback
+    alert(`Shape "${name}" saved to library!`);
   });
 }
 
