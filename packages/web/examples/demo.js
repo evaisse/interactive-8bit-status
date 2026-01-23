@@ -386,3 +386,46 @@ if (editorGrid) {
   initEditor();
 }
 
+// --- Code Export ---
+
+const shapeCodeEl = document.getElementById("shape-code");
+const copyCodeBtn = document.getElementById("copy-code");
+
+function updateCodeOutput(coords, shapeName = "myShape") {
+  if (!shapeCodeEl) return;
+
+  // Format as JS
+  const formatted = JSON.stringify(coords, null, 2);
+  const code = `// Shape: ${shapeName}
+// Usage: PixelSpinner.addShape("${shapeName.toLowerCase()}", coords);
+const coords = ${formatted};`;
+
+  shapeCodeEl.innerHTML = `<code>${escapeHtml(code)}</code>`;
+}
+
+function escapeHtml(text) {
+  const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+  return text.replace(/[&<>"']/g, m => map[m]);
+}
+
+// Wire Copy button
+if (copyCodeBtn) {
+  copyCodeBtn.addEventListener("click", () => {
+    const code = shapeCodeEl?.textContent || "";
+    navigator.clipboard.writeText(code).then(() => {
+      copyCodeBtn.textContent = "Copied!";
+      setTimeout(() => { copyCodeBtn.textContent = "Copy to Clipboard"; }, 1500);
+    }).catch(err => {
+      console.error("Failed to copy:", err);
+      alert("Failed to copy to clipboard.");
+    });
+  });
+}
+
+// Update code when drawing
+if (editorGrid) {
+  editorGrid.addEventListener("mouseup", () => {
+    const coords = generateCoordsFromGrid();
+    updateCodeOutput(coords, "custom");
+  });
+}
