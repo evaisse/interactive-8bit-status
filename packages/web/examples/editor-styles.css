@@ -175,10 +175,50 @@ pixel-spinner {
   opacity: 0.8;
 }
 
-.editor-controls {
+.editor-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+
+.editor-controls .button-row {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+}
+
+.editor-controls .input-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.editor-controls details {
+  margin-top: 1rem;
+}
+
+.editor-controls summary {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #666;
+}
+
+.editor-controls pre {
+  background: #1e1e1e;
+  color: #d4d4d4;
+  padding: 12px;
+  border-radius: 4px;
+  font-size: 11px;
+  overflow-x: auto;
+  max-height: 200px;
+  margin-top: 8px;
+}
+
+.editor-controls .copy-btn {
+  margin-top: 4px;
+  font-size: 11px;
 }
 
 button {
@@ -231,6 +271,7 @@ input[type="checkbox"] {
 }
 
 .saved-shapes-section {
+  margin-top: 2rem;
   padding: 24px;
   background: var(--panel);
   border: 2px solid var(--frame);
@@ -248,6 +289,30 @@ input[type="checkbox"] {
   font-size: 14px;
   opacity: 0.6;
   font-style: italic;
+}
+
+.saved-shape-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+}
+
+.delete-shape-btn {
+  padding: 2px 6px;
+  font-size: 16px;
+  line-height: 1;
+  min-width: auto;
+  background: transparent;
+  border: 1px solid var(--frame);
+  color: var(--accent);
+  transition: all 0.15s ease;
+}
+
+.delete-shape-btn:hover {
+  background: var(--accent);
+  color: #fff;
+  transform: none;
 }
 
 /* Mobile responsiveness */

@@ -56,7 +56,7 @@ function initEditor() {
     editorGrid.appendChild(cell);
   }
 
-  // Event listeners
+  // Event listeners for mouse
   editorGrid.addEventListener("mousedown", (e) => {
     if (!e.target.classList.contains("cell")) return;
     isDrawing = true;
@@ -70,6 +70,30 @@ function initEditor() {
   });
 
   document.addEventListener("mouseup", () => {
+    isDrawing = false;
+  });
+
+  // Event listeners for touch devices
+  editorGrid.addEventListener("touchstart", (e) => {
+    const touch = e.touches[0];
+    const target = document.elementFromPoint(touch.clientX, touch.clientY);
+    if (!target || !target.classList.contains("cell")) return;
+    e.preventDefault();
+    isDrawing = true;
+    drawState = !target.classList.contains("active");
+    toggleCell(target, drawState);
+  });
+
+  editorGrid.addEventListener("touchmove", (e) => {
+    if (!isDrawing) return;
+    const touch = e.touches[0];
+    const target = document.elementFromPoint(touch.clientX, touch.clientY);
+    if (!target || !target.classList.contains("cell")) return;
+    e.preventDefault();
+    toggleCell(target, drawState);
+  });
+
+  document.addEventListener("touchend", () => {
     isDrawing = false;
   });
 
@@ -139,25 +163,35 @@ function renderSavedShapes() {
   Object.keys(shapes).forEach((name) => {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.textContent = name;
+    btn.className = "saved-shape-btn";
     btn.dataset.shape = `custom:${name}`;
-
-    btn.addEventListener("click", () => {
-      const coords = shapes[name];
-      applyNamedCustomShape(name, coords);
-      // Also load into grid
-      loadShapeIntoGrid(coords);
-    });
-
-    // Delete on right click
-    btn.addEventListener("contextmenu", (e) => {
-      e.preventDefault();
+    
+    // Button content with name and delete icon
+    const nameSpan = document.createElement("span");
+    nameSpan.textContent = name;
+    btn.appendChild(nameSpan);
+    
+    const deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.className = "delete-shape-btn";
+    deleteBtn.textContent = "×";
+    deleteBtn.setAttribute("aria-label", `Delete ${name}`);
+    deleteBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
       if (confirm(`Delete shape "${name}"?`)) {
         const s = getSavedShapes();
         delete s[name];
         localStorage.setItem("pixel-spinner-shapes", JSON.stringify(s));
         renderSavedShapes();
       }
+    });
+    btn.appendChild(deleteBtn);
+
+    btn.addEventListener("click", () => {
+      const coords = shapes[name];
+      applyNamedCustomShape(name, coords);
+      // Also load into grid
+      loadShapeIntoGrid(coords);
     });
 
     savedList.appendChild(btn);

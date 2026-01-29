@@ -257,6 +257,24 @@ pixel-spinner {
   display: none;
 }
 
+.btn-editor-link {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 8px 16px;
+  background: var(--accent);
+  color: #fff;
+  text-decoration: none;
+  border: 2px solid var(--frame);
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  transition: transform 0.15s ease;
+}
+
+.btn-editor-link:hover {
+  transform: translateY(-2px);
+}
+
 .editor-header h2 {
   margin: 0 0 8px;
   font-size: 24px;
