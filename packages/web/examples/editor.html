@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pattern Editor - Pixel Spinner</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap"
+    />
+    <link rel="stylesheet" href="editor-styles.css" />
+  </head>
+  <body>
+    <main class="editor-page">
+      <header class="editor-page-header">
+        <div class="header-content">
+          <a href="index.html" class="back-link" aria-label="Back to main page">← Back</a>
+          <h1>Pattern Editor</h1>
+          <p>Draw your own 16x16 pixel pattern</p>
+        </div>
+      </header>
+
+      <section class="editor-container">
+        <div class="preview-section">
+          <h2>Live Preview</h2>
+          <div class="preview-spinners">
+            <div class="spinner-frame spinner-frame--large">
+              <pixel-spinner
+                class="spinner spinner--large"
+                shape="loading"
+                speed="32"
+                pixel-color="#1c1b16"
+                background-color="#fff6dc"
+              ></pixel-spinner>
+              <span class="spinner-label">Scaled preview</span>
+            </div>
+            <div class="spinner-frame spinner-frame--micro">
+              <div class="micro-row">
+                <pixel-spinner
+                  class="spinner spinner--micro"
+                  shape="loading"
+                  speed="32"
+                  pixel-color="#1c1b16"
+                  background-color="#fff6dc"
+                  aria-hidden="true"
+                ></pixel-spinner>
+                <span class="spinner-label">Actual 16x16 px</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="editor-section">
+          <div class="editor-grid" id="editor-grid">
+            <!-- 16x16 cells will be generated here -->
+          </div>
+          <div class="editor-controls">
+            <label>
+              <input type="checkbox" id="chk-no-fade"> No Fade
+            </label>
+            <div class="button-row">
+              <button type="button" id="editor-clear" style="flex:1">Clear</button>
+              <button type="button" id="editor-invert" style="flex:1">Invert</button>
+            </div>
+            <div class="input-row">
+              <input type="text" id="shape-name" placeholder="SHAPE NAME" maxlength="20" style="flex: 1; text-transform: uppercase; font-family: var(--font-mono); font-size: 12px; padding: 6px 8px;" aria-label="Shape name">
+              <button type="button" id="editor-save">Save</button>
+            </div>
+            <button type="button" id="editor-run" class="primary">Run Pattern</button>
+            <details>
+              <summary>Show Code</summary>
+              <pre id="shape-code"><code>// Draw or select a shape to see code</code></pre>
+              <button type="button" id="copy-code" class="copy-btn">Copy to Clipboard</button>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="saved-shapes-section">
+        <h2>Saved Shapes</h2>
+        <div id="saved-shapes-list" class="saved-shapes-grid" role="group" aria-label="Saved shapes">
+          <!-- Dynamically populated -->
+        </div>
+      </section>
+    </main>
+    <script type="module" src="editor.js"></script>
+  </body>
+</html>

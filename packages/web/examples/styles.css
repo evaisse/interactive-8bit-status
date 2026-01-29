@@ -186,18 +186,57 @@ pixel-spinner {
 @media (max-width: 900px) {
   .hero {
     grid-template-columns: 1fr;
+    gap: 0;
   }
 
   .copy {
     padding: 24px;
+    order: 2;
   }
 
   .stage {
     align-items: stretch;
+    order: 1;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--bg);
+    padding: 16px;
+    margin: -56px -24px 16px -24px;
+    box-shadow: 0 4px 12px var(--shadow);
   }
 
   .legend {
     flex-wrap: wrap;
+    display: none;
+  }
+
+  .spinner-stack {
+    flex-direction: row;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  .spinner-frame {
+    padding: 16px;
+  }
+
+  .spinner-frame::after {
+    display: none;
+  }
+
+  .spinner-frame--large {
+    flex: 0 0 auto;
+  }
+
+  .spinner-frame--micro {
+    flex: 0 0 auto;
+    padding: 12px 16px;
+  }
+
+  .spinner--large {
+    --pixel-size: 8px;
+    --pixel-gap: 1px;
   }
 }
 
@@ -212,6 +251,28 @@ pixel-spinner {
   display: flex;
   flex-direction: column;
   gap: 24px;
+}
+
+.editor-mobile-link {
+  display: none;
+}
+
+.btn-editor-link {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 8px 16px;
+  background: var(--accent);
+  color: #fff;
+  text-decoration: none;
+  border: 2px solid var(--frame);
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  transition: transform 0.15s ease;
+}
+
+.btn-editor-link:hover {
+  transform: translateY(-2px);
 }
 
 .editor-header h2 {
@@ -277,5 +338,14 @@ pixel-spinner {
   .editor-grid {
     grid-template-columns: repeat(16, 16px);
     grid-template-rows: repeat(16, 16px);
+  }
+
+  .editor-stage {
+    display: none;
+  }
+
+  .editor-mobile-link {
+    display: block;
+    text-align: center;
   }
 }
